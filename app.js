@@ -1,12 +1,6 @@
-/**
- * =====================================================================
- * FRONTEND: FORMU-BOT AI (GitHub Pages + Google Apps Script CRUD)
- * File: app.js (v1.0.3)
- * =====================================================================
- */
-
 const STORAGE_KEY = 'formubot_gas_url';
-const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxaaRcBYCE1WQathBHRPqpI9BFSdKNXaY1ubqn7S-ShCJ9Zy2elDP0nesBf42BMa7HP/exec';
+const CODE_STORAGE_KEY = 'formubot_donation_code';
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyXYEuACvuYVR-s3dFJq2oOHVU8vIKRET-JMuR1Rfx3cjmWdhy2Yu2H_1daVUdVfQ0Fkg/exec';
 
 let currentFormula = null;
 let cachedItems = [];
@@ -16,6 +10,35 @@ const el = (id) => document.getElementById(id);
 function getGasUrl() {
   return (localStorage.getItem(STORAGE_KEY) || DEFAULT_GAS_URL).trim();
 }
+
+function getSelectedTier() {
+  return document.querySelector('input[name="kualitas"]:checked')?.value || 'Standar';
+}
+
+function updateDonationGateUI() {
+  const tier = getSelectedTier();
+  const box = el('donationBox');
+  const info = el('donationInfo');
+  const input = el('kodeDonasiInput');
+  if (!input.value) {
+    input.value = localStorage.getItem(CODE_STORAGE_KEY) || '';
+  }
+
+  if (tier === 'Standar') {
+    box.classList.add('hidden');
+  } else if (tier === 'Semi Premium') {
+    box.classList.remove('hidden');
+    info.textContent = 'Akses Semi Premium dikunci: donasi Rp 5.000 lalu masukkan kode donasi.';
+  } else {
+    box.classList.remove('hidden');
+    info.textContent = 'Akses Premium dikunci: donasi Rp 10.000 lalu masukkan kode donasi.';
+  }
+}
+
+document.querySelectorAll('input[name="kualitas"]').forEach((r) => {
+  r.addEventListener('change', updateDonationGateUI);
+});
+updateDonationGateUI();
 
 function setStatus(msg, type) {
   const b = el('statusBadge');
@@ -82,9 +105,6 @@ function getSurfactantSummary(f) {
 
 async function postGas(payload) {
   const url = getGasUrl();
-  if (!url || url.includes('GANTI_DENGAN_ID')) {
-    throw new Error('Isi URL Web App Apps Script (/exec) terlebih dahulu di menu Koneksi GAS.');
-  }
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -92,20 +112,15 @@ async function postGas(payload) {
     redirect: 'follow'
   });
   const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch (_) {
+  try { return JSON.parse(text); } catch (_) {
     throw new Error('Respons GAS bukan JSON valid. Pastikan akses deployment = Anyone.');
   }
 }
 
-// Sidebar Navigation
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
-    ['create', 'list', 'settings'].forEach((t) => {
-      el('tab-' + t).classList.toggle('hidden', t !== tab);
-    });
+    ['create', 'list', 'settings'].forEach((t) => el('tab-' + t).classList.toggle('hidden', t !== tab));
     document.querySelectorAll('.nav-btn').forEach((b) => {
       b.className = 'nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-teal-100 hover:bg-teal-900/70 border border-transparent';
     });
@@ -115,7 +130,6 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
   });
 });
 
-// Settings Actions
 el('btnSaveUrl').addEventListener('click', () => {
   const val = el('gasUrlInput').value.trim();
   if (!val) return showError('URL tidak boleh kosong.');
@@ -131,41 +145,60 @@ el('btnTestUrl').addEventListener('click', async () => {
     const res = await fetch(getGasUrl());
     const json = await res.json();
     if (!json.ok) throw new Error(json.error || 'Gagal terhubung.');
-    setStatus('Terhubung v' + (json.version || '1.0'), 'ok');
+    setStatus('Terhubung v' + (json.version || '2.0'), 'ok');
   } catch (e) {
     setStatus('Koneksi gagal', 'error');
     showError(e.message);
   }
 });
 
-// CREATE: Generate Formula AI
+el('btnVerifyCode').addEventListener('click', async () => {
+  const kualitas = getSelectedTier();
+  const kodeDonasi = el('kodeDonasiInput').value.trim().toUpperCase();
+  showError('');
+  if (!kodeDonasi) return showError('Masukkan kode donasi terlebih dahulu.');
+
+  setStatus('Memverifikasi kode...', 'loading');
+  try {
+    const json = await postGas({ action: 'verify_license', kualitas, kodeDonasi });
+    if (!json.ok) throw new Error(json.error);
+    localStorage.setItem(CODE_STORAGE_KEY, kodeDonasi);
+    setStatus('Kode valid (' + json.maxTier + ')', 'ok');
+  } catch (e) {
+    setStatus('Kode ditolak', 'error');
+    showError(e.message);
+  }
+});
+
 el('btnGenerate').addEventListener('click', async () => {
   const jenis = el('jenisInput').value.trim();
   const bahan = el('bahanInput').value.trim();
   const batch = el('batchInput').value;
   const satuan = el('satuanInput').value;
-  const kualitas = document.querySelector('input[name="kualitas"]:checked')?.value || 'Standar';
+  const kualitas = getSelectedTier();
+  const kodeDonasi = el('kodeDonasiInput').value.trim().toUpperCase();
 
   showError('');
   if (!jenis || !bahan) return showError('Lengkapi Jenis Formula dan daftar Bahan terlebih dahulu.');
+  if (kualitas !== 'Standar' && !kodeDonasi) {
+    return showError('Tier ' + kualitas + ' memerlukan kode donasi.');
+  }
 
   el('btnGenerate').disabled = true;
   el('btnGenerate').textContent = '⏳ Memproses AI...';
   setStatus('Menghitung takaran AI...', 'loading');
 
   try {
-    const json = await postGas({
-      action: 'generate_formula',
-      jenis, bahan, kualitas, batch, satuan
-    });
+    if (kodeDonasi) localStorage.setItem(CODE_STORAGE_KEY, kodeDonasi);
+    const json = await postGas({ action: 'generate_formula', jenis, bahan, kualitas, kodeDonasi, batch, satuan });
     if (!json.ok) throw new Error(json.error || 'Gagal memproses formula.');
 
     currentFormula = json.data;
     renderFormula(currentFormula);
     el('btnDownloadWord').disabled = false;
-    setStatus('Berhasil disimpan (' + (json.modelUsed || 'AI') + ')', 'ok');
+    setStatus('Berhasil (' + (json.tier || kualitas) + ')', 'ok');
   } catch (err) {
-    setStatus('Terjadi error', 'error');
+    setStatus('Akses ditolak / error', 'error');
     showError(err.message);
   } finally {
     el('btnGenerate').disabled = false;
@@ -237,7 +270,6 @@ function renderFormula(f) {
   `;
 }
 
-// READ: Load CRUD List
 async function loadHistory() {
   showError('');
   setStatus('Memuat riwayat...', 'loading');
@@ -309,7 +341,6 @@ window.deleteItem = async function(id) {
   }
 };
 
-// EXPORT WORD (.doc) dengan Arial 12 & Tabel Rata Kolom
 el('btnDownloadWord').addEventListener('click', () => {
   if (!currentFormula) return;
   const f = currentFormula;
@@ -327,7 +358,7 @@ el('btnDownloadWord').addEventListener('click', () => {
   const html = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:w="urn:schemas-microsoft-com:office:word"
-          xmlns="http://www.w3.org/TR/REC-html40">
+          xmlns="[http://www.w3.org/TR/REC-html40](http://www.w3.org/TR/REC-html40)">
     <head><meta charset="utf-8"><title>${escapeHtml(f.nama_formula || 'Formula')}</title></head>
     <body style="font-family:Arial,sans-serif;font-size:12pt;color:#000;">
       <h2 style="text-align:center;margin-bottom:4px;">${escapeHtml(f.nama_formula || f.jenis)}</h2>
@@ -355,7 +386,7 @@ el('btnDownloadWord').addEventListener('click', () => {
       <hr style="margin-top:18px;border:none;border-top:1px solid #000;" />
       <p style="margin-top:10px;">
         <b>Pengumuman:</b> Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
-        <a href="https://lynk.id/alvaya" style="color:#0000ee;text-decoration:underline;">https://lynk.id/alvaya</a>
+        <a href="[https://lynk.id/alvaya](https://lynk.id/alvaya)" style="color:#0000ee;text-decoration:underline;">[https://lynk.id/alvaya](https://lynk.id/alvaya)</a>
       </p>
     </body>
     </html>
