@@ -2,7 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'formubot_gas_url';
-  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyXYEuACvuYVR-s3dFJq2oOHVU8vIKRET-JMuR1Rfx3cjmWdhy2Yu2H_1daVUdVfQ0Fkg/exec';
+  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxmTJL8z4GBid9CIooV7DXcXsvedI3aj27kCqGLoLOjS8-q5-ylYSiQvdvVUOdsbA7cAw/exec';
   const DANA_NUMBER = '6281394119545';
 
   let currentFormula = null;
