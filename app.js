@@ -1,0 +1,310 @@
+/**
+ * =====================================================================
+ * FRONTEND: FORMU-BOT AI (GitHub Pages + Google Apps Script CRUD)
+ * File: app.js (v1.0.0)
+ * =====================================================================
+ */
+
+const STORAGE_KEY = 'formubot_gas_url';
+const DEFAULT_GAS_URL = '[https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec](https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec)';
+
+let currentFormula = null;
+let cachedItems = [];
+
+const el = (id) => document.getElementById(id);
+
+function getGasUrl() {
+  return (localStorage.getItem(STORAGE_KEY) || DEFAULT_GAS_URL).trim();
+}
+
+function setStatus(msg, type) {
+  const b = el('statusBadge');
+  b.textContent = msg;
+  b.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border ';
+  if (type === 'loading') b.className += 'bg-amber-950 border-yellow-400 text-yellow-200';
+  else if (type === 'error') b.className += 'bg-red-950 border-red-500 text-red-200';
+  else b.className += 'bg-green-950 border-green-400/70 text-green-200';
+}
+
+function showError(msg) {
+  const box = el('errorBox');
+  if (!msg) {
+    box.classList.add('hidden');
+    box.textContent = '';
+  } else {
+    box.classList.remove('hidden');
+    box.textContent = msg;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+async function postGas(payload) {
+  const url = getGasUrl();
+  if (!url || url.includes('GANTI_DENGAN_ID')) {
+    throw new Error('Isi URL Web App Apps Script (/exec) terlebih dahulu di menu Koneksi GAS.');
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    redirect: 'follow'
+  });
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    throw new Error('Respons GAS bukan JSON valid. Pastikan akses deployment = Anyone.');
+  }
+}
+
+// Sidebar Navigation
+document.querySelectorAll('.nav-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    ['create', 'list', 'settings'].forEach((t) => {
+      el('tab-' + t).classList.toggle('hidden', t !== tab);
+    });
+    document.querySelectorAll('.nav-btn').forEach((b) => {
+      b.className = 'nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-amber-100 hover:bg-amber-900/60 border border-transparent';
+    });
+    btn.className = 'nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-bold bg-green-700/80 text-yellow-300 border border-yellow-400/60';
+    if (tab === 'list') loadHistory();
+    if (tab === 'settings') el('gasUrlInput').value = getGasUrl();
+  });
+});
+
+// Settings Actions
+el('btnSaveUrl').addEventListener('click', () => {
+  const val = el('gasUrlInput').value.trim();
+  if (!val) return showError('URL tidak boleh kosong.');
+  localStorage.setItem(STORAGE_KEY, val);
+  showError('');
+  setStatus('URL tersimpan', 'ok');
+});
+
+el('btnTestUrl').addEventListener('click', async () => {
+  showError('');
+  setStatus('Menguji koneksi...', 'loading');
+  try {
+    const res = await fetch(getGasUrl());
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Gagal terhubung.');
+    setStatus('Terhubung v' + (json.version || '1.0'), 'ok');
+  } catch (e) {
+    setStatus('Koneksi gagal', 'error');
+    showError(e.message);
+  }
+});
+
+// CREATE: Generate Formula AI
+el('btnGenerate').addEventListener('click', async () => {
+  const jenis = el('jenisInput').value.trim();
+  const bahan = el('bahanInput').value.trim();
+  const batch = el('batchInput').value;
+  const satuan = el('satuanInput').value;
+  const kualitas = document.querySelector('input[name="kualitas"]:checked')?.value || 'Standar';
+
+  showError('');
+  if (!jenis || !bahan) return showError('Lengkapi Jenis Formula dan daftar Bahan terlebih dahulu.');
+
+  el('btnGenerate').disabled = true;
+  el('btnGenerate').textContent = '⏳ Memproses AI...';
+  setStatus('Menghitung takaran AI...', 'loading');
+
+  try {
+    const json = await postGas({
+      action: 'generate_formula',
+      jenis, bahan, kualitas, batch, satuan
+    });
+    if (!json.ok) throw new Error(json.error || 'Gagal memproses formula.');
+
+    currentFormula = json.data;
+    renderFormula(currentFormula);
+    el('btnDownloadWord').disabled = false;
+    setStatus('Berhasil disimpan (' + (json.modelUsed || 'AI') + ')', 'ok');
+  } catch (err) {
+    setStatus('Terjadi error', 'error');
+    showError(err.message);
+  } finally {
+    el('btnGenerate').disabled = false;
+    el('btnGenerate').textContent = '🚀 SUBMIT KE AI FORMULA';
+  }
+});
+
+function renderFormula(f) {
+  const rows = (f.komposisi || []).map((k, idx) => `
+    <tr class="border-b border-yellow-400/15">
+      <td class="p-2">${idx + 1}</td>
+      <td class="p-2 font-semibold text-yellow-200">${escapeHtml(k.bahan)}</td>
+      <td class="p-2 text-amber-100/80">${escapeHtml(k.fungsi)}</td>
+      <td class="p-2 text-right">${escapeHtml(k.persen)}%</td>
+      <td class="p-2 text-right font-bold text-green-300">${escapeHtml(k.takaran)}</td>
+    </tr>
+  `).join('');
+
+  const steps = (f.langkah_pencampuran || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('');
+  const notes = (f.catatan_keamanan || []).map((n) => `<li>${escapeHtml(n)}</li>`).join('');
+
+  el('resultArea').innerHTML = `
+    <div class="p-3 rounded-xl bg-[#271005]/90 border border-green-500/40 space-y-1">
+      <div class="text-base font-extrabold text-yellow-300">${escapeHtml(f.nama_formula || f.jenis)}</div>
+      <div class="text-xs text-amber-200">
+        Tier: <b>${escapeHtml(f.kualitas)}</b> • Batch: <b>${escapeHtml(f.total_batch)}</b> • Estimasi pH: <b>${escapeHtml(f.estimasi_ph)}</b>
+      </div>
+      <div class="text-xs opacity-85">${escapeHtml(f.karakteristik || '')}</div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="bg-green-900/70 text-yellow-300">
+            <th class="p-2 text-left">No</th>
+            <th class="p-2 text-left">Bahan</th>
+            <th class="p-2 text-left">Fungsi</th>
+            <th class="p-2 text-right">%</th>
+            <th class="p-2 text-right">Takaran</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+
+    <div class="space-y-1">
+      <div class="font-bold text-xs text-yellow-300">LANGKAH PENCAMPURAN:</div>
+      <ol class="list-decimal pl-5 text-xs space-y-1">${steps}</ol>
+    </div>
+
+    <div class="p-2.5 rounded-xl bg-red-950/60 border border-red-500/40 space-y-1">
+      <div class="font-bold text-xs text-red-300">CATATAN KEAMANAN:</div>
+      <ul class="list-disc pl-5 text-xs text-red-100 space-y-0.5">${notes}</ul>
+    </div>
+  `;
+}
+
+// READ: Load CRUD List
+async function loadHistory() {
+  showError('');
+  setStatus('Memuat riwayat...', 'loading');
+  try {
+    const json = await postGas({ action: 'list' });
+    if (!json.ok) throw new Error(json.error);
+    cachedItems = json.items || [];
+    const tbody = el('historyBody');
+    if (!cachedItems.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center opacity-60">Belum ada formula tersimpan.</td></tr>';
+    } else {
+      tbody.innerHTML = cachedItems.map((it) => `
+        <tr class="hover:bg-amber-900/30">
+          <td class="p-2.5 font-mono text-[11px] text-amber-200">${escapeHtml(it.id)}</td>
+          <td class="p-2.5 font-bold text-yellow-200">${escapeHtml(it.jenis)}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-green-900 text-green-200 text-[10px] font-bold">${escapeHtml(it.kualitas)}</span></td>
+          <td class="p-2.5">${escapeHtml(it.batch)}</td>
+          <td class="p-2.5 flex flex-wrap gap-1.5">
+            <button onclick="viewItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-green-700 text-white font-bold">Lihat</button>
+            <button onclick="editItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-yellow-400 text-black font-bold">Edit</button>
+            <button onclick="deleteItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-red-600 text-white font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    setStatus('Riwayat siap (' + cachedItems.length + ')', 'ok');
+  } catch (e) {
+    setStatus('Gagal muat riwayat', 'error');
+    showError(e.message);
+  }
+}
+
+el('btnRefreshList').addEventListener('click', loadHistory);
+
+window.viewItem = function(id) {
+  const it = cachedItems.find((x) => x.id === id);
+  if (!it || !it.formula) return;
+  currentFormula = it.formula;
+  renderFormula(currentFormula);
+  el('btnDownloadWord').disabled = false;
+  document.querySelector('[data-tab="create"]').click();
+};
+
+window.editItem = async function(id) {
+  const it = cachedItems.find((x) => x.id === id);
+  if (!it) return;
+  const newJenis = prompt('Ubah Jenis Formula:', it.jenis);
+  if (!newJenis) return;
+  const newKualitas = prompt('Ubah Kualitas (Standar / Semi Premium / Premium):', it.kualitas) || it.kualitas;
+  try {
+    setStatus('Menyimpan perubahan...', 'loading');
+    const json = await postGas({ action: 'update_formula', id, jenis: newJenis, kualitas: newKualitas });
+    if (!json.ok) throw new Error(json.error);
+    await loadHistory();
+  } catch (e) {
+    showError(e.message);
+  }
+};
+
+window.deleteItem = async function(id) {
+  if (!confirm('Hapus formula ' + id + ' dari Google Sheets?')) return;
+  try {
+    setStatus('Menghapus data...', 'loading');
+    const json = await postGas({ action: 'delete_formula', id });
+    if (!json.ok) throw new Error(json.error);
+    await loadHistory();
+  } catch (e) {
+    showError(e.message);
+  }
+};
+
+// EXPORT WORD (.doc) dengan Arial 12 & Tabel Rata Kolom
+el('btnDownloadWord').addEventListener('click', () => {
+  if (!currentFormula) return;
+  const f = currentFormula;
+  const rows = (f.komposisi || []).map((k, i) => `
+    <tr>
+      <td style="border:1px solid #000;padding:6px;text-align:center;">${i + 1}</td>
+      <td style="border:1px solid #000;padding:6px;">${escapeHtml(k.bahan)}</td>
+      <td style="border:1px solid #000;padding:6px;">${escapeHtml(k.fungsi)}</td>
+      <td style="border:1px solid #000;padding:6px;text-align:right;">${escapeHtml(k.persen)}%</td>
+      <td style="border:1px solid #000;padding:6px;text-align:right;"><b>${escapeHtml(k.takaran)}</b></td>
+    </tr>
+  `).join('');
+
+  const html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:w="urn:schemas-microsoft-com:office:word"
+          xmlns="[http://www.w3.org/TR/REC-html40](http://www.w3.org/TR/REC-html40)">
+    <head><meta charset="utf-8"><title>${escapeHtml(f.nama_formula || 'Formula')}</title></head>
+    <body style="font-family:Arial,sans-serif;font-size:12pt;color:#000;">
+      <h2 style="text-align:center;margin-bottom:4px;">${escapeHtml(f.nama_formula || f.jenis)}</h2>
+      <p style="text-align:center;margin-top:0;">
+        Jenis: ${escapeHtml(f.jenis)} | Kualitas: ${escapeHtml(f.kualitas)} | Batch: ${escapeHtml(f.total_batch)} | pH: ${escapeHtml(f.estimasi_ph)}
+      </p>
+      <p><b>Karakteristik:</b> ${escapeHtml(f.karakteristik || '-')}</p>
+      <table style="width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;">
+        <thead>
+          <tr style="background:#e5e7eb;">
+            <th style="border:1px solid #000;padding:6px;">No</th>
+            <th style="border:1px solid #000;padding:6px;text-align:left;">Bahan</th>
+            <th style="border:1px solid #000;padding:6px;text-align:left;">Fungsi</th>
+            <th style="border:1px solid #000;padding:6px;text-align:right;">%</th>
+            <th style="border:1px solid #000;padding:6px;text-align:right;">Takaran</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <h3>Langkah Pencampuran</h3>
+      <ol>${(f.langkah_pencampuran || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
+      <h3>Catatan Keamanan</h3>
+      <ul>${(f.catatan_keamanan || []).map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+  const a = document.createElement('a');
+  const safeName = String(f.nama_formula || 'formula_sabun').replace(/[^a-zA-Z0-9_-]+/g, '_');
+  a.href = URL.createObjectURL(blob);
+  a.download = safeName + '.doc';
+  a.click();
+});
