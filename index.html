@@ -4,15 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FORMU-BOT AI — Formula Sabun CRUD</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
   <style>
-    :root {
-      --robo-teal: #0f766e;
-      --robo-teal-bright: #14b8a6;
-      --robo-red: #dc2626;
-      --robo-teal-dark: #042f2e;
-      --robo-gold: #facc15;
-    }
     body {
       background: linear-gradient(135deg, #042f2e 0%, #0f4c5c 48%, #1f0a11 100%);
       color: #fefce8;
@@ -30,9 +23,7 @@
       box-shadow: 0 0 14px rgba(250, 204, 21, 0.28);
     }
     .robo-btn-primary:hover { filter: brightness(1.1); }
-    .pulse-dot {
-      animation: pulseGlow 1.8s infinite;
-    }
+    .pulse-dot { animation: pulseGlow 1.8s infinite; }
     @keyframes pulseGlow {
       0%, 100% { box-shadow: 0 0 4px #2dd4bf; }
       50% { box-shadow: 0 0 14px #facc15; }
@@ -67,17 +58,17 @@
       </button>
     </nav>
 
-    <!-- Blok Pengumuman Sidebar -->
     <div class="p-3 rounded-xl bg-red-950/75 border border-yellow-400/55 space-y-2">
       <div class="text-[11px] font-extrabold text-yellow-300 tracking-wide">
-        📢 PENGUMUMAN FORMULA
+        📢 DONASI &amp; 115 FORMULA
       </div>
       <p class="text-[11px] text-yellow-50 leading-snug">
-        Bila berminat ingin <b>115 Formula Kimia</b> lengkap, klik link berikut ini:
+        Standar: <b>Rp 0</b> • Semi Premium: <b>Rp 5.000</b> • Premium: <b>Rp 10.000</b>.
+        Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
       </p>
-      <a href="https://lynk.id/alvaya" target="_blank" rel="noopener noreferrer"
+      <a href="[https://lynk.id/alvaya](https://lynk.id/alvaya)" target="_blank" rel="noopener noreferrer"
          class="block text-center py-1.5 px-2.5 rounded-lg text-[11px] font-extrabold bg-yellow-400 text-[#042f2e] hover:bg-yellow-300">
-        🔗 115 Formula Kimia
+        🔗 lynk.id/alvaya
       </a>
     </div>
 
@@ -88,8 +79,6 @@
 
   <!-- MAIN CONTENT -->
   <main class="flex-1 p-4 md:p-6 space-y-5 overflow-y-auto">
-
-    <!-- Header Status -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 id="pageTitle" class="text-xl md:text-2xl font-extrabold text-yellow-400 tracking-wide">
@@ -107,12 +96,11 @@
     <!-- TAB: CREATE -->
     <section id="tab-create" class="space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Form Input -->
         <div class="lg:col-span-5 robo-card rounded-2xl p-4 space-y-3.5">
           <div>
             <label class="block text-xs font-bold text-yellow-300 mb-1">Jenis Formula Sabun</label>
             <input id="jenisInput" list="jenisPreset" placeholder="Contoh: Sabun Cuci Piring"
-              class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-sm text-white focus:outline-none focus:border-teal-300" />
+              class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-sm text-white" />
             <datalist id="jenisPreset">
               <option value="Sabun Cuci Piring"></option>
               <option value="Sabun Detergen Cair"></option>
@@ -138,33 +126,47 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-yellow-300 mb-1.5">Pilihan Kualitas</label>
+            <label class="block text-xs font-bold text-yellow-300 mb-1.5">Pilihan Kualitas &amp; Donasi</label>
             <div class="grid grid-cols-3 gap-2">
               <label class="cursor-pointer">
                 <input type="radio" name="kualitas" value="Standar" class="peer hidden" checked />
-                <div class="text-center py-2 px-1 rounded-xl text-xs font-bold border border-yellow-400/45 bg-[#042f2e] peer-checked:bg-yellow-400 peer-checked:text-[#042f2e] peer-checked:border-white">
-                  Standar
+                <div class="text-center py-2 px-1 rounded-xl text-xs font-bold border border-yellow-400/45 bg-[#042f2e] peer-checked:bg-yellow-400 peer-checked:text-[#042f2e]">
+                  Standar<br><span class="text-[10px] opacity-85">Rp 0</span>
                 </div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="kualitas" value="Semi Premium" class="peer hidden" />
-                <div class="text-center py-2 px-1 rounded-xl text-xs font-bold border border-teal-400/50 bg-[#042f2e] peer-checked:bg-teal-500 peer-checked:text-[#042f2e] peer-checked:border-yellow-300">
-                  Semi Premium
+                <div class="text-center py-2 px-1 rounded-xl text-xs font-bold border border-teal-400/50 bg-[#042f2e] peer-checked:bg-teal-500 peer-checked:text-[#042f2e]">
+                  Semi Premium<br><span class="text-[10px] opacity-90">Rp 5.000</span>
                 </div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="kualitas" value="Premium" class="peer hidden" />
-                <div class="text-center py-2 px-1 rounded-xl text-xs font-bold border border-red-400/55 bg-[#042f2e] peer-checked:bg-red-600 peer-checked:text-yellow-200 peer-checked:border-yellow-300">
-                  Premium
+                <div class="text-center py-2 px-1 rounded-xl text-xs font-bold border border-red-400/55 bg-[#042f2e] peer-checked:bg-red-600 peer-checked:text-yellow-200">
+                  Premium<br><span class="text-[10px] opacity-90">Rp 10.000</span>
                 </div>
               </label>
+            </div>
+          </div>
+
+          <div id="donationBox" class="hidden p-3 rounded-xl bg-red-950/85 border border-yellow-400/60 space-y-2">
+            <div id="donationInfo" class="text-xs text-yellow-200 font-semibold"></div>
+            <input id="kodeDonasiInput" type="text" placeholder="Masukkan kode donasi (contoh: SEMI-5K-DEMO)"
+              class="w-full px-3 py-1.5 rounded-lg bg-[#042f2e] border border-yellow-400/50 text-xs text-white uppercase" />
+            <div class="flex items-center justify-between text-[11px]">
+              <button type="button" id="btnVerifyCode" class="px-2.5 py-1 rounded bg-yellow-400 text-[#042f2e] font-bold">
+                Verifikasi Kode
+              </button>
+              <a href="[https://lynk.id/alvaya](https://lynk.id/alvaya)" target="_blank" rel="noopener noreferrer" class="underline text-yellow-300">
+                Donasi di lynk.id/alvaya
+              </a>
             </div>
           </div>
 
           <div>
             <label class="block text-xs font-bold text-yellow-300 mb-1">Bahan yang Tersedia</label>
             <textarea id="bahanInput" rows="4" placeholder="Contoh: Texapon, NaCl, Atinsoft, Citrun, EDTA, NaOH, Pewarna, Fragrance, Air"
-              class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-sm text-white focus:outline-none focus:border-teal-300"></textarea>
+              class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-sm text-white"></textarea>
           </div>
 
           <button id="btnGenerate" class="w-full py-3 rounded-xl font-extrabold text-sm text-yellow-200 robo-btn-primary">
@@ -172,7 +174,6 @@
           </button>
         </div>
 
-        <!-- Output Preview -->
         <div class="lg:col-span-7 robo-card rounded-2xl p-4 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-yellow-400/30">
             <h3 class="font-bold text-yellow-300 text-sm">HASIL TAKARAN &amp; PROSEDUR</h3>
@@ -188,12 +189,11 @@
             </p>
           </div>
 
-          <!-- Pengumuman di Area Hasil -->
           <div class="p-3 rounded-xl bg-red-950/70 border border-yellow-400/45 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span class="text-yellow-50">
               Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
             </span>
-            <a href="https://lynk.id/alvaya" target="_blank" rel="noopener noreferrer"
+            <a href="[https://lynk.id/alvaya](https://lynk.id/alvaya)" target="_blank" rel="noopener noreferrer"
                class="px-3 py-1.5 rounded-lg font-extrabold bg-yellow-400 text-[#042f2e] hover:bg-yellow-300 shrink-0">
               🔗 lynk.id/alvaya
             </a>
@@ -234,8 +234,7 @@
     <section id="tab-settings" class="hidden space-y-4">
       <div class="robo-card rounded-2xl p-4 max-w-xl space-y-3">
         <h3 class="font-bold text-yellow-300 text-sm">KONFIGURASI URL APPS SCRIPT</h3>
-        <p class="text-xs text-teal-100/85">Masukkan Web App URL (`/exec`) hasil deploy `Code.gs`.</p>
-        <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycbxaaRcBYCE1WQathBHRPqpI9BFSdKNXaY1ubqn7S-ShCJ9Zy2elDP0nesBf42BMa7HP/exec"
+        <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycbyXYEuACvuYVR-s3dFJq2oOHVU8vIKRET-JMuR1Rfx3cjmWdhy2Yu2H_1daVUdVfQ0Fkg/exec"
           class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-xs text-white" />
         <div class="flex gap-2">
           <button id="btnSaveUrl" class="px-4 py-2 rounded-xl text-xs font-bold bg-teal-700 border border-yellow-400 text-yellow-200">
@@ -247,9 +246,8 @@
         </div>
       </div>
     </section>
-
   </main>
 
-  <script src="app.js?v=1.0.3"></script>
+  <script src="app.js?v=2.0.0"></script>
 </body>
 </html>
