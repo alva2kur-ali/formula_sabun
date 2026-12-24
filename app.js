@@ -1,7 +1,7 @@
 /**
  * =====================================================================
  * FRONTEND: FORMU-BOT AI (GitHub Pages + Google Apps Script CRUD)
- * File: app.js (v1.0.0)
+ * File: app.js (v1.0.1)
  * =====================================================================
  */
 
@@ -273,7 +273,7 @@ el('btnDownloadWord').addEventListener('click', () => {
   const html = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:w="urn:schemas-microsoft-com:office:word"
-          xmlns="[http://www.w3.org/TR/REC-html40](http://www.w3.org/TR/REC-html40)">
+          xmlns="http://www.w3.org/TR/REC-html40">
     <head><meta charset="utf-8"><title>${escapeHtml(f.nama_formula || 'Formula')}</title></head>
     <body style="font-family:Arial,sans-serif;font-size:12pt;color:#000;">
       <h2 style="text-align:center;margin-bottom:4px;">${escapeHtml(f.nama_formula || f.jenis)}</h2>
@@ -297,6 +297,11 @@ el('btnDownloadWord').addEventListener('click', () => {
       <ol>${(f.langkah_pencampuran || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
       <h3>Catatan Keamanan</h3>
       <ul>${(f.catatan_keamanan || []).map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
+      <hr style="margin-top:18px;border:none;border-top:1px solid #000;" />
+      <p style="margin-top:10px;">
+        <b>Pengumuman:</b> Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
+        <a href="https://lynk.id/alvaya" style="color:#0000ee;text-decoration:underline;">https://lynk.id/alvaya</a>
+      </p>
     </body>
     </html>
   `;
