@@ -4,290 +4,115 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FORMU-BOT AI — Formula Sabun CRUD</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --teal-dark: #042f2e;
-      --teal-mid: #0f766e;
-      --teal-card: rgba(19, 78, 74, 0.92);
-      --red-main: #dc2626;
-      --red-dark: #450a0a;
-      --gold: #facc15;
-      --text-light: #fefce8;
+      --robo-teal: #0f766e;
+      --robo-teal-bright: #14b8a6;
+      --robo-red: #dc2626;
+      --robo-teal-dark: #042f2e;
+      --robo-gold: #facc15;
     }
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      background: linear-gradient(135deg, #042f2e 0%, #0f4c5c 50%, #2a0b14 100%);
-      color: var(--text-light);
+      background: linear-gradient(135deg, #042f2e 0%, #0f4c5c 48%, #1f0a11 100%);
+      color: #fefce8;
       font-family: 'Segoe UI', Arial, sans-serif;
     }
-    .sidebar {
-      width: 265px;
-      flex-shrink: 0;
-      background: rgba(4, 47, 46, 0.98);
-      border-right: 1px solid rgba(250, 204, 21, 0.35);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    .robo-card {
+      background: rgba(19, 78, 74, 0.78);
+      border: 1px solid rgba(250, 204, 21, 0.42);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(250, 204, 21, 0.18);
+      backdrop-filter: blur(8px);
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid rgba(250, 204, 21, 0.25);
-    }
-    .brand-logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #14b8a6, #dc2626);
-      border: 2px solid var(--gold);
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      color: var(--gold);
-    }
-    .brand h1 { margin: 0; font-size: 16px; color: var(--gold); }
-    .brand p { margin: 2px 0 0; font-size: 11px; color: #99f6e4; }
-    .nav { display: flex; flex-direction: column; gap: 8px; }
-    .nav-btn {
-      width: 100%;
-      text-align: left;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: #ccfbf1;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .nav-btn.active {
-      background: rgba(15, 118, 110, 0.9);
-      color: var(--gold);
-      border-color: rgba(250, 204, 21, 0.7);
-    }
-    .promo-box {
-      padding: 12px;
-      border-radius: 12px;
-      background: rgba(69, 10, 10, 0.88);
-      border: 1px solid rgba(250, 204, 21, 0.55);
-      font-size: 12px;
-      line-height: 1.45;
-    }
-    .promo-btn {
-      display: block;
-      margin-top: 8px;
-      text-align: center;
-      padding: 7px 10px;
-      border-radius: 8px;
-      background: var(--gold);
-      color: var(--teal-dark);
-      font-weight: 800;
-      text-decoration: none;
-    }
-    .main {
-      flex: 1;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      overflow-y: auto;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .topbar h2 { margin: 0; color: var(--gold); font-size: 22px; }
-    .topbar p { margin: 2px 0 0; font-size: 12px; color: #ccfbf1; }
-    .badge {
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: var(--teal-dark);
-      border: 1px solid var(--gold);
-      color: var(--gold);
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: minmax(300px, 420px) 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-    .card {
-      background: var(--teal-card);
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    label { display: block; font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 4px; }
-    input, select, textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      background: var(--teal-dark);
-      color: #fff;
-      font-size: 13px;
-    }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .tier-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .tier-option input { display: none; }
-    .tier-pill {
-      display: block;
-      text-align: center;
-      padding: 9px 6px;
-      border-radius: 10px;
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      background: var(--teal-dark);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tier-option input:checked + .tier-pill {
-      background: var(--gold);
-      color: var(--teal-dark);
-      border-color: #fff;
-    }
-    .btn-submit {
-      width: 100%;
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px solid var(--gold);
+    .robo-btn-primary {
       background: linear-gradient(90deg, #0f766e, #dc2626);
-      color: var(--gold);
-      font-weight: 800;
-      cursor: pointer;
+      border: 1px solid #facc15;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.28);
     }
-    .btn-gold {
-      padding: 7px 12px;
-      border-radius: 8px;
-      border: none;
-      background: var(--gold);
-      color: var(--teal-dark);
-      font-weight: 800;
-      font-size: 12px;
-      cursor: pointer;
+    .robo-btn-primary:hover { filter: brightness(1.1); }
+    .pulse-dot {
+      animation: pulseGlow 1.8s infinite;
     }
-    .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-teal {
-      padding: 8px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--gold);
-      background: var(--teal-mid);
-      color: var(--gold);
-      font-weight: 700;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .btn-red {
-      padding: 8px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--gold);
-      background: var(--red-main);
-      color: #fff;
-      font-weight: 700;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .result-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid rgba(250, 204, 21, 0.3);
-    }
-    .result-head h3 { margin: 0; font-size: 14px; color: var(--gold); }
-    .error-box {
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--red-dark);
-      border: 1px solid var(--red-main);
-      color: #fecaca;
-      font-size: 12px;
-    }
-    .promo-inline {
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(69, 10, 10, 0.78);
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 8px; border-bottom: 1px solid rgba(250, 204, 21, 0.2); }
-    th { background: var(--teal-dark); color: var(--gold); text-align: left; }
-    .hidden { display: none !important; }
-    .footer-note { margin-top: auto; font-size: 11px; color: #99f6e4; opacity: 0.8; }
-    @media (max-width: 860px) {
-      body { flex-direction: column; }
-      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid rgba(250, 204, 21, 0.35); }
-      .grid-2 { grid-template-columns: 1fr; }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 4px #2dd4bf; }
+      50% { box-shadow: 0 0 14px #facc15; }
     }
   </style>
 </head>
-<body>
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-logo">FB</div>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- SIDEBAR -->
+  <aside class="w-full md:w-64 shrink-0 bg-[#042f2e]/95 border-b md:border-b-0 md:border-r border-yellow-400/35 p-4 flex flex-col gap-4">
+    <div class="flex items-center gap-3 pb-3 border-b border-yellow-400/25">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-red-600 border-2 border-yellow-400 flex items-center justify-center font-black text-yellow-300 text-lg">
+        FB
+      </div>
       <div>
-        <h1>FORMU-BOT AI</h1>
-        <p>Lab Sabun Tosa-Gold</p>
+        <h1 class="font-extrabold tracking-wide text-yellow-400 leading-tight">FORMU-BOT AI</h1>
+        <p class="text-[11px] text-teal-100/85 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-teal-300 pulse-dot"></span> Lab Sabun Tosa-Gold
+        </p>
       </div>
     </div>
 
-    <nav class="nav">
-      <button type="button" data-tab="create" class="nav-btn active">⚡ Buat Formula AI</button>
-      <button type="button" data-tab="list" class="nav-btn">📋 Riwayat CRUD</button>
-      <button type="button" data-tab="settings" class="nav-btn">⚙️ Koneksi GAS</button>
+    <nav class="flex md:flex-col gap-2 overflow-x-auto">
+      <button data-tab="create" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-bold bg-teal-700/85 text-yellow-300 border border-yellow-400/70">
+        ⚡ Buat Formula AI
+      </button>
+      <button data-tab="list" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-teal-100 hover:bg-teal-900/70 border border-transparent">
+        📋 Riwayat CRUD
+      </button>
+      <button data-tab="settings" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-teal-100 hover:bg-teal-900/70 border border-transparent">
+        ⚙️ Koneksi GAS
+      </button>
     </nav>
 
-    <div class="promo-box">
-      <strong style="color:var(--gold);">💚 DUKUNGAN &amp; 115 FORMULA</strong>
-      <div style="margin-top:4px;">
-        Mari berdonasi seikhlasnya agar aplikasi ini tetap bisa dipergunakan dan dikembangkan. Silakan berdonasi di <b>DANA: 6281394119545</b>.
+    <!-- Blok Pengumuman Sidebar -->
+    <div class="p-3 rounded-xl bg-red-950/75 border border-yellow-400/55 space-y-2">
+      <div class="text-[11px] font-extrabold text-yellow-300 tracking-wide">
+        📢 PENGUMUMAN FORMULA
       </div>
-      <div style="margin-top:6px;">
-        Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
-      </div>
-      <a href="https://lynk.id/alvaya" target="_blank" rel="noopener noreferrer" class="promo-btn">🔗 lynk.id/alvaya</a>
+      <p class="text-[11px] text-yellow-50 leading-snug">
+        Bila berminat ingin <b>115 Formula Kimia</b> lengkap, klik link berikut ini:
+      </p>
+      <a href="https://lynk.id/alvaya" target="_blank" rel="noopener noreferrer"
+         class="block text-center py-1.5 px-2.5 rounded-lg text-[11px] font-extrabold bg-yellow-400 text-[#042f2e] hover:bg-yellow-300">
+        🔗 115 Formula Kimia
+      </a>
     </div>
 
-    <div class="footer-note">Stack: GitHub Pages + Apps Script + Sheets</div>
+    <div class="mt-auto hidden md:block pt-3 border-t border-yellow-400/20 text-[11px] text-teal-200/75">
+      Stack: GitHub Pages + Apps Script + Sheets
+    </div>
   </aside>
 
-  <main class="main">
-    <div class="topbar">
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 p-4 md:p-6 space-y-5 overflow-y-auto">
+
+    <!-- Header Status -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 id="pageTitle">GENERATOR FORMULA SABUN AI</h2>
-        <p>Hitung takaran &amp; % surfaktan aktif, simpan ke Google Sheets, &amp; unduh ke Word (.doc)</p>
+        <h2 id="pageTitle" class="text-xl md:text-2xl font-extrabold text-yellow-400 tracking-wide">
+          GENERATOR FORMULA SABUN AI
+        </h2>
+        <p class="text-xs text-teal-100/85">Hitung takaran &amp; % surfaktan aktif, simpan ke Google Sheets, &amp; unduh ke Word (.doc)</p>
       </div>
-      <div id="statusBadge" class="badge">Memuat JS...</div>
+      <div id="statusBadge" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-teal-950 border border-yellow-400/60 text-yellow-200">
+        Sistem Siap
+      </div>
     </div>
 
-    <div id="errorBox" class="error-box hidden"></div>
+    <div id="errorBox" class="hidden p-3 rounded-xl bg-red-950/95 border border-red-500 text-red-100 text-xs"></div>
 
-    <section id="tab-create">
-      <div class="grid-2">
-        <div class="card">
+    <!-- TAB: CREATE -->
+    <section id="tab-create" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Form Input -->
+        <div class="lg:col-span-5 robo-card rounded-2xl p-4 space-y-3.5">
           <div>
-            <label for="jenisInput">Jenis Formula Sabun</label>
-            <input id="jenisInput" list="jenisPreset" placeholder="Contoh: Sabun Cuci Piring" />
+            <label class="block text-xs font-bold text-yellow-300 mb-1">Jenis Formula Sabun</label>
+            <input id="jenisInput" list="jenisPreset" placeholder="Contoh: Sabun Cuci Piring"
+              class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-sm text-white focus:outline-none focus:border-teal-300" />
             <datalist id="jenisPreset">
               <option value="Sabun Cuci Piring"></option>
               <option value="Sabun Detergen Cair"></option>
@@ -297,14 +122,15 @@
             </datalist>
           </div>
 
-          <div class="row-2">
+          <div class="grid grid-cols-2 gap-3">
             <div>
-              <label for="batchInput">Target Batch</label>
-              <input id="batchInput" type="number" min="0.5" step="0.5" value="5" />
+              <label class="block text-xs font-bold text-yellow-300 mb-1">Target Batch</label>
+              <input id="batchInput" type="number" min="0.5" step="0.5" value="5"
+                class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-sm text-white" />
             </div>
             <div>
-              <label for="satuanInput">Satuan</label>
-              <select id="satuanInput">
+              <label class="block text-xs font-bold text-yellow-300 mb-1">Satuan</label>
+              <select id="satuanInput" class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-sm text-white">
                 <option value="Liter">Liter</option>
                 <option value="Kg">Kg</option>
               </select>
@@ -312,94 +138,118 @@
           </div>
 
           <div>
-            <label>Pilihan Kualitas</label>
-            <div class="tier-grid">
-              <label class="tier-option">
-                <input type="radio" name="kualitas" value="Standar" checked />
-                <span class="tier-pill">Standar</span>
+            <label class="block text-xs font-bold text-yellow-300 mb-1.5">Pilihan Kualitas</label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="kualitas" value="Standar" class="peer hidden" checked />
+                <div class="text-center py-2 px-1 rounded-xl text-xs font-bold border border-yellow-400/45 bg-[#042f2e] peer-checked:bg-yellow-400 peer-checked:text-[#042f2e] peer-checked:border-white">
+                  Standar
+                </div>
               </label>
-              <label class="tier-option">
-                <input type="radio" name="kualitas" value="Semi Premium" />
-                <span class="tier-pill">Semi Premium</span>
+              <label class="cursor-pointer">
+                <input type="radio" name="kualitas" value="Semi Premium" class="peer hidden" />
+                <div class="text-center py-2 px-1 rounded-xl text-xs font-bold border border-teal-400/50 bg-[#042f2e] peer-checked:bg-teal-500 peer-checked:text-[#042f2e] peer-checked:border-yellow-300">
+                  Semi Premium
+                </div>
               </label>
-              <label class="tier-option">
-                <input type="radio" name="kualitas" value="Premium" />
-                <span class="tier-pill">Premium</span>
+              <label class="cursor-pointer">
+                <input type="radio" name="kualitas" value="Premium" class="peer hidden" />
+                <div class="text-center py-2 px-1 rounded-xl text-xs font-bold border border-red-400/55 bg-[#042f2e] peer-checked:bg-red-600 peer-checked:text-yellow-200 peer-checked:border-yellow-300">
+                  Premium
+                </div>
               </label>
             </div>
           </div>
 
           <div>
-            <label for="bahanInput">Bahan yang Tersedia</label>
-            <textarea id="bahanInput" rows="4" placeholder="Contoh: Texapon, NaCl, Atinsoft, Citrun, EDTA, NaOH, Pewarna, Fragrance, Air"></textarea>
+            <label class="block text-xs font-bold text-yellow-300 mb-1">Bahan yang Tersedia</label>
+            <textarea id="bahanInput" rows="4" placeholder="Contoh: Texapon, NaCl, Atinsoft, Citrun, EDTA, NaOH, Pewarna, Fragrance, Air"
+              class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-sm text-white focus:outline-none focus:border-teal-300"></textarea>
           </div>
 
-          <button type="button" id="btnGenerate" class="btn-submit" onclick="window.FormuBot && window.FormuBot.generate()">
+          <button id="btnGenerate" class="w-full py-3 rounded-xl font-extrabold text-sm text-yellow-200 robo-btn-primary">
             🚀 SUBMIT KE AI FORMULA
           </button>
         </div>
 
-        <div class="card">
-          <div class="result-head">
-            <h3>HASIL TAKARAN &amp; PROSEDUR</h3>
-            <button type="button" id="btnDownloadWord" class="btn-gold" disabled onclick="window.FormuBot && window.FormuBot.downloadWord()">
+        <!-- Output Preview -->
+        <div class="lg:col-span-7 robo-card rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-yellow-400/30">
+            <h3 class="font-bold text-yellow-300 text-sm">HASIL TAKARAN &amp; PROSEDUR</h3>
+            <button id="btnDownloadWord" disabled
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-yellow-400 text-[#042f2e] disabled:opacity-40 hover:bg-yellow-300">
               📄 Download Word (.doc)
             </button>
           </div>
 
-          <div id="resultArea" style="min-height:240px;">
-            <p style="opacity:0.75;font-style:italic;text-align:center;padding-top:48px;">
+          <div id="resultArea" class="text-sm text-teal-50 space-y-3 min-h-[260px]">
+            <p class="opacity-70 italic pt-10 text-center">
               Masukkan jenis formula, bahan, dan kualitas lalu tekan <b>Submit ke AI Formula</b>.
             </p>
           </div>
 
-          <div class="promo-inline">
-            <span>
-              Donasi seikhlasnya via <b>DANA: 6281394119545</b>. Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
+          <!-- Pengumuman di Area Hasil -->
+          <div class="p-3 rounded-xl bg-red-950/70 border border-yellow-400/45 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-yellow-50">
+              Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
             </span>
-            <a href="https://lynk.id/alvaya" target="_blank" rel="noopener noreferrer" class="promo-btn" style="margin:0;">🔗 lynk.id/alvaya</a>
+            <a href="https://lynk.id/alvaya" target="_blank" rel="noopener noreferrer"
+               class="px-3 py-1.5 rounded-lg font-extrabold bg-yellow-400 text-[#042f2e] hover:bg-yellow-300 shrink-0">
+              🔗 lynk.id/alvaya
+            </a>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="tab-list" class="hidden">
-      <div class="card">
-        <div class="result-head">
-          <h3>RIWAYAT FORMULA (GOOGLE SHEETS)</h3>
-          <button type="button" id="btnRefreshList" class="btn-teal" onclick="window.FormuBot && window.FormuBot.loadHistory()">🔄 Muat Ulang</button>
+    <!-- TAB: LIST / CRUD -->
+    <section id="tab-list" class="hidden space-y-4">
+      <div class="robo-card rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-bold text-yellow-300 text-sm">RIWAYAT FORMULA (GOOGLE SHEETS)</h3>
+          <button id="btnRefreshList" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-700 border border-yellow-400/70 text-yellow-200">
+            🔄 Muat Ulang
+          </button>
         </div>
-        <div style="overflow-x:auto;">
-          <table>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
             <thead>
-              <tr>
-                <th>ID</th>
-                <th>Jenis Formula</th>
-                <th>Kualitas</th>
-                <th>Batch</th>
-                <th>Aksi CRUD</th>
+              <tr class="bg-[#042f2e] text-yellow-300 border-b border-yellow-400/40">
+                <th class="p-2.5">ID</th>
+                <th class="p-2.5">Jenis Formula</th>
+                <th class="p-2.5">Kualitas</th>
+                <th class="p-2.5">Batch</th>
+                <th class="p-2.5">Aksi CRUD</th>
               </tr>
             </thead>
-            <tbody id="historyBody">
-              <tr><td colspan="5" style="text-align:center;opacity:0.65;">Belum ada data dimuat.</td></tr>
+            <tbody id="historyBody" class="divide-y divide-yellow-400/15">
+              <tr><td colspan="5" class="p-4 text-center opacity-60">Belum ada data dimuat.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section id="tab-settings" class="hidden">
-      <div class="card" style="max-width:560px;">
-        <div class="result-head"><h3>KONFIGURASI URL APPS SCRIPT</h3></div>
-        <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycbxmTJL8z4GBid9CIooV7DXcXsvedI3aj27kCqGLoLOjS8-q5-ylYSiQvdvVUOdsbA7cAw/exec" />
-        <div style="display:flex;gap:8px;">
-          <button type="button" id="btnSaveUrl" class="btn-teal" onclick="window.FormuBot && window.FormuBot.saveUrl()">Simpan URL</button>
-          <button type="button" id="btnTestUrl" class="btn-red" onclick="window.FormuBot && window.FormuBot.testUrl()">Tes Koneksi</button>
+    <!-- TAB: SETTINGS -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div class="robo-card rounded-2xl p-4 max-w-xl space-y-3">
+        <h3 class="font-bold text-yellow-300 text-sm">KONFIGURASI URL APPS SCRIPT</h3>
+        <p class="text-xs text-teal-100/85">Masukkan Web App URL (`/exec`) hasil deploy `Code.gs`.</p>
+        <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycbwvvj4VBSSCiGcYG-LTxkZtIdFqE9VlDqXL9NnUDGwGO__GCL8nrGGXhGcEnvGd20KlXg/exec"
+          class="w-full px-3 py-2 rounded-xl bg-[#042f2e] border border-yellow-400/45 text-xs text-white" />
+        <div class="flex gap-2">
+          <button id="btnSaveUrl" class="px-4 py-2 rounded-xl text-xs font-bold bg-teal-700 border border-yellow-400 text-yellow-200">
+            Simpan URL
+          </button>
+          <button id="btnTestUrl" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-yellow-200 border border-yellow-400/60">
+            Tes Koneksi
+          </button>
         </div>
       </div>
     </section>
+
   </main>
 
-  <script src="app.js?v=4.0.0"></script>
+  <script src="app.js?v=1.0.3"></script>
 </body>
 </html>
