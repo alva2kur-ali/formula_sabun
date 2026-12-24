@@ -1,31 +1,37 @@
 /**
  * =====================================================================
  * FRONTEND: FORMU-BOT AI (GitHub Pages + Google Apps Script CRUD)
- * File: app.js (v3.0.0)
+ * File: app.js (v3.1.0 - Tanpa Kode Donasi, Delegasi Event Aman)
  * =====================================================================
  */
 
 const STORAGE_KEY = 'formubot_gas_url';
-const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwo0CGsTAgTsG7E5yVlhdV7PYJcyAHZWhbSipkbXO4aShfsKV2Tm7pvc3N1O6vUrFGbSw/exec';
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyXYEuACvuYVR-s3dFJq2oOHVU8vIKRET-JMuR1Rfx3cjmWdhy2Yu2H_1daVUdVfQ0Fkg/exec';
 const DANA_DONATION_NUMBER = '6281394119545';
 
 let currentFormula = null;
 let cachedItems = [];
+let isGenerating = false;
 
 const el = (id) => document.getElementById(id);
 
 function getGasUrl() {
-  return (localStorage.getItem(STORAGE_KEY) || DEFAULT_GAS_URL).trim();
+  try {
+    return (localStorage.getItem(STORAGE_KEY) || DEFAULT_GAS_URL).trim();
+  } catch (_) {
+    return DEFAULT_GAS_URL;
+  }
 }
 
 function getSelectedTier() {
-  return document.querySelector('input[name="kualitas"]:checked')?.value || 'Standar';
+  const checked = document.querySelector('input[name="kualitas"]:checked');
+  return checked ? checked.value : 'Standar';
 }
 
 function setStatus(msg, type) {
   const b = el('statusBadge');
+  if (!b) return;
   b.textContent = msg;
-  b.className = 'badge ';
   if (type === 'loading') b.style.borderColor = '#facc15';
   else if (type === 'error') b.style.borderColor = '#ef4444';
   else b.style.borderColor = '#2dd4bf';
@@ -33,6 +39,7 @@ function setStatus(msg, type) {
 
 function showError(msg) {
   const box = el('errorBox');
+  if (!box) return;
   if (!msg) {
     box.classList.add('hidden');
     box.textContent = '';
@@ -43,7 +50,11 @@ function showError(msg) {
 }
 
 function escapeHtml(s) {
-  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function cleanPercentText(v) {
@@ -85,122 +96,54 @@ function getSurfactantSummary(f) {
   };
 }
 
-async function postGas(payload) {
+async function postGas(payload, timeoutMs = 45000) {
   const url = getGasUrl();
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload),
-    redirect: 'follow'
-  });
-  const text = await res.text();
-  try { return JSON.parse(text); } catch (_) {
-    throw new Error('Respons GAS bukan JSON valid. Pastikan akses deployment = Anyone.');
-  }
-}
-
-document.querySelectorAll('.nav-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const tab = btn.dataset.tab;
-    ['create', 'list', 'settings'].forEach((t) => el('tab-' + t).classList.toggle('hidden', t !== tab));
-    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    if (tab === 'list') loadHistory();
-    if (tab === 'settings') el('gasUrlInput').value = getGasUrl();
-  });
-});
-
-el('btnSaveUrl').addEventListener('click', () => {
-  const val = el('gasUrlInput').value.trim();
-  if (!val) return showError('URL tidak boleh kosong.');
-  localStorage.setItem(STORAGE_KEY, val);
-  showError('');
-  setStatus('URL tersimpan', 'ok');
-});
-
-el('btnTestUrl').addEventListener('click', async () => {
-  showError('');
-  setStatus('Menguji koneksi...', 'loading');
-  try {
-    const res = await fetch(getGasUrl());
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Gagal terhubung.');
-    setStatus('Terhubung v' + (json.version || '3.0'), 'ok');
-  } catch (e) {
-    setStatus('Koneksi gagal', 'error');
-    showError(e.message);
-  }
-});
-
-let isGenerating = false;
-
-el('btnGenerate').addEventListener('click', async (ev) => {
-  ev.preventDefault();
-  if (isGenerating) return;
-
-  const jenis = el('jenisInput').value.trim();
-  const bahan = el('bahanInput').value.trim();
-  const batch = el('batchInput').value;
-  const satuan = el('satuanInput').value;
-  const kualitas = getSelectedTier();
-
-  showError('');
-  if (!jenis || !bahan) return showError('Lengkapi Jenis Formula dan daftar Bahan terlebih dahulu.');
-
-  isGenerating = true;
-  const btn = el('btnGenerate');
-  btn.disabled = true;
-  btn.style.pointerEvents = 'none';
-  setStatus('Menghitung takaran AI...', 'loading');
-
-  const startTime = Date.now();
-  const timer = setInterval(() => {
-    const detik = Math.floor((Date.now() - startTime) / 1000);
-    btn.textContent = `⏳ Memproses AI (${detik}d)...`;
-  }, 500);
-
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 45000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const url = getGasUrl();
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'generate_formula', jenis, bahan, kualitas, batch, satuan }),
+      body: JSON.stringify(payload),
       redirect: 'follow',
       signal: controller.signal
     });
-
     const text = await res.text();
-    let json;
     try {
-      json = JSON.parse(text);
+      return JSON.parse(text);
     } catch (_) {
       throw new Error('Respons GAS bukan JSON valid. Pastikan akses deployment = Anyone.');
     }
-
-    if (!json.ok) throw new Error(json.error || 'Gagal memproses formula.');
-
-    currentFormula = json.data;
-    requestAnimationFrame(() => renderFormula(currentFormula));
-    el('btnDownloadWord').disabled = false;
-    setStatus('Berhasil (' + (json.tier || kualitas) + ')', 'ok');
   } catch (err) {
-    const msg = err.name === 'AbortError'
-      ? 'Request ke AI terlalu lama (timeout 45 detik). Coba kurangi jumlah bahan atau ulangi.'
-      : err.message;
-    setStatus('Terjadi error', 'error');
-    showError(msg);
+    if (err.name === 'AbortError') {
+      throw new Error('Koneksi ke Apps Script timeout. Coba ulangi.');
+    }
+    throw err;
   } finally {
-    clearTimeout(timeoutId);
-    clearInterval(timer);
-    isGenerating = false;
-    btn.disabled = false;
-    btn.style.pointerEvents = '';
-    btn.textContent = '🚀 SUBMIT KE AI FORMULA';
+    clearTimeout(timer);
   }
-});
+}
+
+function switchTab(tab) {
+  ['create', 'list', 'settings'].forEach((t) => {
+    const sec = el('tab-' + t);
+    if (sec) sec.classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  const titleEl = el('pageTitle');
+  if (titleEl) {
+    titleEl.textContent = tab === 'list'
+      ? 'RIWAYAT FORMULA CRUD'
+      : tab === 'settings'
+        ? 'KONFIGURASI KONEKSI GAS'
+        : 'GENERATOR FORMULA SABUN AI';
+  }
+  if (tab === 'list') loadHistory();
+  if (tab === 'settings' && el('gasUrlInput')) el('gasUrlInput').value = getGasUrl();
+}
 
 function renderFormula(f) {
   const surf = getSurfactantSummary(f);
@@ -270,7 +213,7 @@ async function loadHistory() {
   showError('');
   setStatus('Memuat riwayat...', 'loading');
   try {
-    const json = await postGas({ action: 'list' });
+    const json = await postGas({ action: 'list' }, 25000);
     if (!json.ok) throw new Error(json.error);
     cachedItems = json.items || [];
     const tbody = el('historyBody');
@@ -284,9 +227,9 @@ async function loadHistory() {
           <td>${escapeHtml(it.kualitas)}</td>
           <td>${escapeHtml(it.batch)}</td>
           <td style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button onclick="viewItem('${escapeHtml(it.id)}')" class="btn-teal">Lihat</button>
-            <button onclick="editItem('${escapeHtml(it.id)}')" class="btn-gold">Edit</button>
-            <button onclick="deleteItem('${escapeHtml(it.id)}')" class="btn-red">Hapus</button>
+            <button type="button" data-action="view" data-id="${escapeHtml(it.id)}" class="btn-teal">Lihat</button>
+            <button type="button" data-action="edit" data-id="${escapeHtml(it.id)}" class="btn-gold">Edit</button>
+            <button type="button" data-action="delete" data-id="${escapeHtml(it.id)}" class="btn-red">Hapus</button>
           </td>
         </tr>
       `).join('');
@@ -298,46 +241,47 @@ async function loadHistory() {
   }
 }
 
-el('btnRefreshList').addEventListener('click', loadHistory);
+async function handleGenerate() {
+  if (isGenerating) return;
+  const jenis = el('jenisInput').value.trim();
+  const bahan = el('bahanInput').value.trim();
+  const batch = el('batchInput').value;
+  const satuan = el('satuanInput').value;
+  const kualitas = getSelectedTier();
 
-window.viewItem = function(id) {
-  const it = cachedItems.find((x) => x.id === id);
-  if (!it || !it.formula) return;
-  currentFormula = it.formula;
-  renderFormula(currentFormula);
-  el('btnDownloadWord').disabled = false;
-  document.querySelector('[data-tab="create"]').click();
-};
+  showError('');
+  if (!jenis || !bahan) return showError('Lengkapi Jenis Formula dan daftar Bahan terlebih dahulu.');
 
-window.editItem = async function(id) {
-  const it = cachedItems.find((x) => x.id === id);
-  if (!it) return;
-  const newJenis = prompt('Ubah Jenis Formula:', it.jenis);
-  if (!newJenis) return;
-  const newKualitas = prompt('Ubah Kualitas (Standar / Semi Premium / Premium):', it.kualitas) || it.kualitas;
+  isGenerating = true;
+  const btn = el('btnGenerate');
+  btn.disabled = true;
+  setStatus('Menghitung takaran AI...', 'loading');
+
+  const t0 = Date.now();
+  const ticker = setInterval(() => {
+    btn.textContent = `⏳ Memproses AI (${Math.floor((Date.now() - t0) / 1000)}d)...`;
+  }, 500);
+
   try {
-    setStatus('Menyimpan perubahan...', 'loading');
-    const json = await postGas({ action: 'update_formula', id, jenis: newJenis, kualitas: newKualitas });
-    if (!json.ok) throw new Error(json.error);
-    await loadHistory();
-  } catch (e) {
-    showError(e.message);
-  }
-};
+    const json = await postGas({ action: 'generate_formula', jenis, bahan, kualitas, batch, satuan }, 55000);
+    if (!json.ok) throw new Error(json.error || 'Gagal memproses formula.');
 
-window.deleteItem = async function(id) {
-  if (!confirm('Hapus formula ' + id + ' dari Google Sheets?')) return;
-  try {
-    setStatus('Menghapus data...', 'loading');
-    const json = await postGas({ action: 'delete_formula', id });
-    if (!json.ok) throw new Error(json.error);
-    await loadHistory();
-  } catch (e) {
-    showError(e.message);
+    currentFormula = json.data;
+    renderFormula(currentFormula);
+    el('btnDownloadWord').disabled = false;
+    setStatus('Berhasil (' + (json.tier || kualitas) + ')', 'ok');
+  } catch (err) {
+    setStatus('Terjadi error', 'error');
+    showError(err.message);
+  } finally {
+    clearInterval(ticker);
+    isGenerating = false;
+    btn.disabled = false;
+    btn.textContent = '🚀 SUBMIT KE AI FORMULA';
   }
-};
+}
 
-el('btnDownloadWord').addEventListener('click', () => {
+function handleDownloadWord() {
   if (!currentFormula) return;
   const f = currentFormula;
   const surf = getSurfactantSummary(f);
@@ -395,4 +339,90 @@ el('btnDownloadWord').addEventListener('click', () => {
   a.href = URL.createObjectURL(blob);
   a.download = safeName + '.doc';
   a.click();
+}
+
+document.addEventListener('click', async (ev) => {
+  const target = ev.target.closest('button');
+  if (!target) return;
+
+  if (target.matches('.nav-btn[data-tab]')) {
+    switchTab(target.dataset.tab);
+    return;
+  }
+
+  if (target.id === 'btnGenerate') {
+    await handleGenerate();
+    return;
+  }
+
+  if (target.id === 'btnDownloadWord') {
+    handleDownloadWord();
+    return;
+  }
+
+  if (target.id === 'btnRefreshList') {
+    await loadHistory();
+    return;
+  }
+
+  if (target.id === 'btnSaveUrl') {
+    const val = (el('gasUrlInput')?.value || '').trim();
+    if (!val) return showError('URL tidak boleh kosong.');
+    try { localStorage.setItem(STORAGE_KEY, val); } catch (_) {}
+    showError('');
+    setStatus('URL tersimpan', 'ok');
+    return;
+  }
+
+  if (target.id === 'btnTestUrl') {
+    showError('');
+    setStatus('Menguji koneksi...', 'loading');
+    try {
+      const res = await fetch(getGasUrl());
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Gagal terhubung.');
+      setStatus('Terhubung v' + (json.version || '3.1'), 'ok');
+    } catch (e) {
+      setStatus('Koneksi gagal', 'error');
+      showError(e.message);
+    }
+    return;
+  }
+
+  const rowAction = target.dataset.action;
+  const rowId = target.dataset.id;
+  if (!rowAction || !rowId) return;
+
+  const it = cachedItems.find((x) => x.id === rowId);
+  if (!it) return;
+
+  if (rowAction === 'view') {
+    if (!it.formula) return;
+    currentFormula = it.formula;
+    renderFormula(currentFormula);
+    el('btnDownloadWord').disabled = false;
+    switchTab('create');
+  } else if (rowAction === 'edit') {
+    const newJenis = prompt('Ubah Jenis Formula:', it.jenis);
+    if (!newJenis) return;
+    const newKualitas = prompt('Ubah Kualitas (Standar / Semi Premium / Premium):', it.kualitas) || it.kualitas;
+    try {
+      setStatus('Menyimpan perubahan...', 'loading');
+      const json = await postGas({ action: 'update_formula', id: rowId, jenis: newJenis, kualitas: newKualitas }, 25000);
+      if (!json.ok) throw new Error(json.error);
+      await loadHistory();
+    } catch (e) {
+      showError(e.message);
+    }
+  } else if (rowAction === 'delete') {
+    if (!confirm('Hapus formula ' + rowId + ' dari Google Sheets?')) return;
+    try {
+      setStatus('Menghapus data...', 'loading');
+      const json = await postGas({ action: 'delete_formula', id: rowId }, 25000);
+      if (!json.ok) throw new Error(json.error);
+      await loadHistory();
+    } catch (e) {
+      showError(e.message);
+    }
+  }
 });
