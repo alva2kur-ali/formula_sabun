@@ -65,8 +65,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .nav-btn.active,
-    .nav-btn[class*="bg-teal-700"] {
+    .nav-btn.active {
       background: rgba(15, 118, 110, 0.85);
       color: var(--gold);
       border-color: rgba(250, 204, 21, 0.7);
@@ -77,7 +76,7 @@
       background: rgba(69, 10, 10, 0.85);
       border: 1px solid rgba(250, 204, 21, 0.55);
       font-size: 12px;
-      line-height: 1.4;
+      line-height: 1.45;
     }
     .promo-btn {
       display: block;
@@ -147,7 +146,7 @@
     .tier-pill {
       display: block;
       text-align: center;
-      padding: 8px 6px;
+      padding: 9px 6px;
       border-radius: 10px;
       border: 1px solid rgba(250, 204, 21, 0.45);
       background: var(--teal-dark);
@@ -218,16 +217,6 @@
       color: #fecaca;
       font-size: 12px;
     }
-    .donation-box {
-      padding: 10px;
-      border-radius: 10px;
-      background: rgba(69, 10, 10, 0.85);
-      border: 1px solid var(--gold);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      font-size: 12px;
-    }
     .promo-inline {
       padding: 10px 12px;
       border-radius: 10px;
@@ -269,8 +258,13 @@
     </nav>
 
     <div class="promo-box">
-      <strong style="color:var(--gold);">📢 DONASI &amp; 115 FORMULA</strong>
-      <div style="margin-top:4px;">Standar: <b>Rp 0</b> • Semi: <b>Rp 5.000</b> • Premium: <b>Rp 10.000</b>. Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:</div>
+      <strong style="color:var(--gold);">💚 DUKUNGAN &amp; 115 FORMULA</strong>
+      <div style="margin-top:4px;">
+        Mari berdonasi seikhlasnya agar aplikasi ini tetap bisa dipergunakan dan dikembangkan. Silakan berdonasi di <b>DANA: 6281394119545</b>.
+      </div>
+      <div style="margin-top:6px;">
+        Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
+      </div>
       <a href="https://lynk.id/alvaya" target="_blank" rel="noopener noreferrer" class="promo-btn">🔗 lynk.id/alvaya</a>
     </div>
 
@@ -318,29 +312,20 @@
           </div>
 
           <div>
-            <label>Pilihan Kualitas &amp; Donasi</label>
+            <label>Pilihan Kualitas</label>
             <div class="tier-grid">
               <label class="tier-option">
                 <input type="radio" name="kualitas" value="Standar" checked />
-                <span class="tier-pill">Standar<br><small>Rp 0</small></span>
+                <span class="tier-pill">Standar</span>
               </label>
               <label class="tier-option">
                 <input type="radio" name="kualitas" value="Semi Premium" />
-                <span class="tier-pill">Semi Premium<br><small>Rp 5.000</small></span>
+                <span class="tier-pill">Semi Premium</span>
               </label>
               <label class="tier-option">
                 <input type="radio" name="kualitas" value="Premium" />
-                <span class="tier-pill">Premium<br><small>Rp 10.000</small></span>
+                <span class="tier-pill">Premium</span>
               </label>
-            </div>
-          </div>
-
-          <div id="donationBox" class="donation-box hidden">
-            <div id="donationInfo"></div>
-            <input id="kodeDonasiInput" type="text" placeholder="Masukkan kode donasi (contoh: SEMI-5K-DEMO)" />
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <button type="button" id="btnVerifyCode" class="btn-gold">Verifikasi Kode</button>
-              <a href="https://lynk.id/alvaya" target="_blank" rel="noopener noreferrer" style="color:var(--gold);">Donasi di lynk.id/alvaya</a>
             </div>
           </div>
 
@@ -365,7 +350,9 @@
           </div>
 
           <div class="promo-inline">
-            <span>Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:</span>
+            <span>
+              Donasi seikhlasnya via <b>DANA: 6281394119545</b>. Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
+            </span>
             <a href="https://lynk.id/alvaya" target="_blank" rel="noopener noreferrer" class="promo-btn" style="margin:0;">🔗 lynk.id/alvaya</a>
           </div>
         </div>
@@ -409,6 +396,6 @@
     </section>
   </main>
 
-  <script src="app.js?v=2.0.1"></script>
+  <script src="app.js?v=3.0.0"></script>
 </body>
 </html>
