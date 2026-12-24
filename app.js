@@ -6,7 +6,7 @@
  */
 
 const STORAGE_KEY = 'formubot_gas_url';
-const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbw35ZcD0mdnsDg9lgs1TfnnRl8t7HQtylfIgiRyFW8LEILHNSxZlq7OU58qvcTGTEyC1g/exec';
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwvvj4VBSSCiGcYG-LTxkZtIdFqE9VlDqXL9NnUDGwGO__GCL8nrGGXhGcEnvGd20KlXg/exec';
 
 let currentFormula = null;
 let cachedItems = [];
