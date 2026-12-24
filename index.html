@@ -8,7 +8,7 @@
     :root {
       --teal-dark: #042f2e;
       --teal-mid: #0f766e;
-      --teal-card: rgba(19, 78, 74, 0.9);
+      --teal-card: rgba(19, 78, 74, 0.92);
       --red-main: #dc2626;
       --red-dark: #450a0a;
       --gold: #facc15;
@@ -26,7 +26,7 @@
     .sidebar {
       width: 265px;
       flex-shrink: 0;
-      background: rgba(4, 47, 46, 0.97);
+      background: rgba(4, 47, 46, 0.98);
       border-right: 1px solid rgba(250, 204, 21, 0.35);
       padding: 16px;
       display: flex;
@@ -66,7 +66,7 @@
       cursor: pointer;
     }
     .nav-btn.active {
-      background: rgba(15, 118, 110, 0.88);
+      background: rgba(15, 118, 110, 0.9);
       color: var(--gold);
       border-color: rgba(250, 204, 21, 0.7);
     }
@@ -277,7 +277,7 @@
         <h2 id="pageTitle">GENERATOR FORMULA SABUN AI</h2>
         <p>Hitung takaran &amp; % surfaktan aktif, simpan ke Google Sheets, &amp; unduh ke Word (.doc)</p>
       </div>
-      <div id="statusBadge" class="badge">Sistem Siap</div>
+      <div id="statusBadge" class="badge">Memuat JS...</div>
     </div>
 
     <div id="errorBox" class="error-box hidden"></div>
@@ -334,13 +334,17 @@
             <textarea id="bahanInput" rows="4" placeholder="Contoh: Texapon, NaCl, Atinsoft, Citrun, EDTA, NaOH, Pewarna, Fragrance, Air"></textarea>
           </div>
 
-          <button type="button" id="btnGenerate" class="btn-submit">🚀 SUBMIT KE AI FORMULA</button>
+          <button type="button" id="btnGenerate" class="btn-submit" onclick="window.FormuBot && window.FormuBot.generate()">
+            🚀 SUBMIT KE AI FORMULA
+          </button>
         </div>
 
         <div class="card">
           <div class="result-head">
             <h3>HASIL TAKARAN &amp; PROSEDUR</h3>
-            <button type="button" id="btnDownloadWord" class="btn-gold" disabled>📄 Download Word (.doc)</button>
+            <button type="button" id="btnDownloadWord" class="btn-gold" disabled onclick="window.FormuBot && window.FormuBot.downloadWord()">
+              📄 Download Word (.doc)
+            </button>
           </div>
 
           <div id="resultArea" style="min-height:240px;">
@@ -363,7 +367,7 @@
       <div class="card">
         <div class="result-head">
           <h3>RIWAYAT FORMULA (GOOGLE SHEETS)</h3>
-          <button type="button" id="btnRefreshList" class="btn-teal">🔄 Muat Ulang</button>
+          <button type="button" id="btnRefreshList" class="btn-teal" onclick="window.FormuBot && window.FormuBot.loadHistory()">🔄 Muat Ulang</button>
         </div>
         <div style="overflow-x:auto;">
           <table>
@@ -387,15 +391,15 @@
     <section id="tab-settings" class="hidden">
       <div class="card" style="max-width:560px;">
         <div class="result-head"><h3>KONFIGURASI URL APPS SCRIPT</h3></div>
-        <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycbw43GP_4PhUelVjGew2p8xMOgS11-cMVFJ4n-Wd0hxTwzwiclcmfmTWU3gAOgsD69j5zQ/exec" />
+        <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycbyXYEuACvuYVR-s3dFJq2oOHVU8vIKRET-JMuR1Rfx3cjmWdhy2Yu2H_1daVUdVfQ0Fkg/exec" />
         <div style="display:flex;gap:8px;">
-          <button type="button" id="btnSaveUrl" class="btn-teal">Simpan URL</button>
-          <button type="button" id="btnTestUrl" class="btn-red">Tes Koneksi</button>
+          <button type="button" id="btnSaveUrl" class="btn-teal" onclick="window.FormuBot && window.FormuBot.saveUrl()">Simpan URL</button>
+          <button type="button" id="btnTestUrl" class="btn-red" onclick="window.FormuBot && window.FormuBot.testUrl()">Tes Koneksi</button>
         </div>
       </div>
     </section>
   </main>
 
-  <script src="app.js?v=3.1.0"></script>
+  <script src="app.js?v=4.0.0"></script>
 </body>
 </html>
