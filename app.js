@@ -1,6 +1,13 @@
+/**
+ * =====================================================================
+ * FRONTEND: FORMU-BOT AI (GitHub Pages + Google Apps Script CRUD)
+ * File: app.js (v3.0.0)
+ * =====================================================================
+ */
+
 const STORAGE_KEY = 'formubot_gas_url';
-const CODE_STORAGE_KEY = 'formubot_donation_code';
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyXYEuACvuYVR-s3dFJq2oOHVU8vIKRET-JMuR1Rfx3cjmWdhy2Yu2H_1daVUdVfQ0Fkg/exec';
+const DANA_DONATION_NUMBER = '6281394119545';
 
 let currentFormula = null;
 let cachedItems = [];
@@ -15,38 +22,13 @@ function getSelectedTier() {
   return document.querySelector('input[name="kualitas"]:checked')?.value || 'Standar';
 }
 
-function updateDonationGateUI() {
-  const tier = getSelectedTier();
-  const box = el('donationBox');
-  const info = el('donationInfo');
-  const input = el('kodeDonasiInput');
-  if (!input.value) {
-    input.value = localStorage.getItem(CODE_STORAGE_KEY) || '';
-  }
-
-  if (tier === 'Standar') {
-    box.classList.add('hidden');
-  } else if (tier === 'Semi Premium') {
-    box.classList.remove('hidden');
-    info.textContent = 'Akses Semi Premium dikunci: donasi Rp 5.000 lalu masukkan kode donasi.';
-  } else {
-    box.classList.remove('hidden');
-    info.textContent = 'Akses Premium dikunci: donasi Rp 10.000 lalu masukkan kode donasi.';
-  }
-}
-
-document.querySelectorAll('input[name="kualitas"]').forEach((r) => {
-  r.addEventListener('change', updateDonationGateUI);
-});
-updateDonationGateUI();
-
 function setStatus(msg, type) {
   const b = el('statusBadge');
   b.textContent = msg;
-  b.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border ';
-  if (type === 'loading') b.className += 'bg-yellow-950/90 border-yellow-400 text-yellow-200';
-  else if (type === 'error') b.className += 'bg-red-950 border-red-500 text-red-200';
-  else b.className += 'bg-teal-950 border-yellow-400/70 text-yellow-200';
+  b.className = 'badge ';
+  if (type === 'loading') b.style.borderColor = '#facc15';
+  else if (type === 'error') b.style.borderColor = '#ef4444';
+  else b.style.borderColor = '#2dd4bf';
 }
 
 function showError(msg) {
@@ -121,10 +103,8 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
     ['create', 'list', 'settings'].forEach((t) => el('tab-' + t).classList.toggle('hidden', t !== tab));
-    document.querySelectorAll('.nav-btn').forEach((b) => {
-      b.className = 'nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-teal-100 hover:bg-teal-900/70 border border-transparent';
-    });
-    btn.className = 'nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-bold bg-teal-700/85 text-yellow-300 border border-yellow-400/70';
+    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
     if (tab === 'list') loadHistory();
     if (tab === 'settings') el('gasUrlInput').value = getGasUrl();
   });
@@ -145,27 +125,9 @@ el('btnTestUrl').addEventListener('click', async () => {
     const res = await fetch(getGasUrl());
     const json = await res.json();
     if (!json.ok) throw new Error(json.error || 'Gagal terhubung.');
-    setStatus('Terhubung v' + (json.version || '2.0'), 'ok');
+    setStatus('Terhubung v' + (json.version || '3.0'), 'ok');
   } catch (e) {
     setStatus('Koneksi gagal', 'error');
-    showError(e.message);
-  }
-});
-
-el('btnVerifyCode').addEventListener('click', async () => {
-  const kualitas = getSelectedTier();
-  const kodeDonasi = el('kodeDonasiInput').value.trim().toUpperCase();
-  showError('');
-  if (!kodeDonasi) return showError('Masukkan kode donasi terlebih dahulu.');
-
-  setStatus('Memverifikasi kode...', 'loading');
-  try {
-    const json = await postGas({ action: 'verify_license', kualitas, kodeDonasi });
-    if (!json.ok) throw new Error(json.error);
-    localStorage.setItem(CODE_STORAGE_KEY, kodeDonasi);
-    setStatus('Kode valid (' + json.maxTier + ')', 'ok');
-  } catch (e) {
-    setStatus('Kode ditolak', 'error');
     showError(e.message);
   }
 });
@@ -176,21 +138,16 @@ el('btnGenerate').addEventListener('click', async () => {
   const batch = el('batchInput').value;
   const satuan = el('satuanInput').value;
   const kualitas = getSelectedTier();
-  const kodeDonasi = el('kodeDonasiInput').value.trim().toUpperCase();
 
   showError('');
   if (!jenis || !bahan) return showError('Lengkapi Jenis Formula dan daftar Bahan terlebih dahulu.');
-  if (kualitas !== 'Standar' && !kodeDonasi) {
-    return showError('Tier ' + kualitas + ' memerlukan kode donasi.');
-  }
 
   el('btnGenerate').disabled = true;
   el('btnGenerate').textContent = '⏳ Memproses AI...';
   setStatus('Menghitung takaran AI...', 'loading');
 
   try {
-    if (kodeDonasi) localStorage.setItem(CODE_STORAGE_KEY, kodeDonasi);
-    const json = await postGas({ action: 'generate_formula', jenis, bahan, kualitas, kodeDonasi, batch, satuan });
+    const json = await postGas({ action: 'generate_formula', jenis, bahan, kualitas, batch, satuan });
     if (!json.ok) throw new Error(json.error || 'Gagal memproses formula.');
 
     currentFormula = json.data;
@@ -198,7 +155,7 @@ el('btnGenerate').addEventListener('click', async () => {
     el('btnDownloadWord').disabled = false;
     setStatus('Berhasil (' + (json.tier || kualitas) + ')', 'ok');
   } catch (err) {
-    setStatus('Akses ditolak / error', 'error');
+    setStatus('Terjadi error', 'error');
     showError(err.message);
   } finally {
     el('btnGenerate').disabled = false;
@@ -209,12 +166,12 @@ el('btnGenerate').addEventListener('click', async () => {
 function renderFormula(f) {
   const surf = getSurfactantSummary(f);
   const rows = (f.komposisi || []).map((k, idx) => `
-    <tr class="border-b border-yellow-400/15">
-      <td class="p-2">${idx + 1}</td>
-      <td class="p-2 font-semibold text-yellow-200">${escapeHtml(k.bahan)}</td>
-      <td class="p-2 text-teal-100/90">${escapeHtml(k.fungsi)}</td>
-      <td class="p-2 text-right">${escapeHtml(cleanPercentText(k.persen))}%</td>
-      <td class="p-2 text-right font-bold text-yellow-300">${escapeHtml(k.takaran)}</td>
+    <tr>
+      <td>${idx + 1}</td>
+      <td style="font-weight:700;color:#fef08a;">${escapeHtml(k.bahan)}</td>
+      <td>${escapeHtml(k.fungsi)}</td>
+      <td style="text-align:right;">${escapeHtml(cleanPercentText(k.persen))}%</td>
+      <td style="text-align:right;font-weight:700;color:#facc15;">${escapeHtml(k.takaran)}</td>
     </tr>
   `).join('');
 
@@ -222,50 +179,50 @@ function renderFormula(f) {
   const notes = (f.catatan_keamanan || []).map((n) => `<li>${escapeHtml(n)}</li>`).join('');
 
   el('resultArea').innerHTML = `
-    <div class="p-3 rounded-xl bg-[#042f2e]/95 border border-yellow-400/45 space-y-1">
-      <div class="text-base font-extrabold text-yellow-300">${escapeHtml(f.nama_formula || f.jenis)}</div>
-      <div class="text-xs text-teal-100">
+    <div style="padding:12px;border-radius:12px;background:rgba(4,47,46,0.95);border:1px solid rgba(250,204,21,0.45);margin-bottom:10px;">
+      <div style="font-size:16px;font-weight:800;color:#fde047;">${escapeHtml(f.nama_formula || f.jenis)}</div>
+      <div style="font-size:12px;color:#ccfbf1;margin-top:2px;">
         Tier: <b>${escapeHtml(f.kualitas)}</b> • Batch: <b>${escapeHtml(f.total_batch)}</b> • Estimasi pH: <b>${escapeHtml(f.estimasi_ph)}</b>
       </div>
-      <div class="text-xs opacity-90">${escapeHtml(f.karakteristik || '')}</div>
+      <div style="font-size:12px;opacity:0.9;margin-top:4px;">${escapeHtml(f.karakteristik || '')}</div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-      <div class="p-3 rounded-xl bg-teal-950/90 border border-yellow-400/50">
-        <div class="text-[11px] uppercase tracking-wide text-yellow-300 font-bold">Surfaktan Aktif (Estimasi)</div>
-        <div class="text-xl font-black text-white mt-0.5">${escapeHtml(surf.activePercent)}%</div>
-        <div class="text-[11px] text-teal-200/80">Bahan: ${escapeHtml(surf.names)}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px;">
+      <div style="padding:12px;border-radius:12px;background:rgba(4,47,46,0.92);border:1px solid rgba(250,204,21,0.5);">
+        <div style="font-size:11px;font-weight:700;color:#fde047;">SURFAKTAN AKTIF (ESTIMASI)</div>
+        <div style="font-size:20px;font-weight:900;margin-top:2px;">${escapeHtml(surf.activePercent)}%</div>
+        <div style="font-size:11px;color:#99f6e4;">Bahan: ${escapeHtml(surf.names)}</div>
       </div>
-      <div class="p-3 rounded-xl bg-red-950/75 border border-red-400/55">
-        <div class="text-[11px] uppercase tracking-wide text-yellow-300 font-bold">Porsi Bahan Surfaktan</div>
-        <div class="text-xl font-black text-yellow-200 mt-0.5">${escapeHtml(surf.formulaPercent)}%</div>
-        <div class="text-[11px] text-red-100/85">Total komposisi sebelum air/bahan aktif</div>
+      <div style="padding:12px;border-radius:12px;background:rgba(69,10,10,0.8);border:1px solid rgba(248,113,113,0.6);">
+        <div style="font-size:11px;font-weight:700;color:#fde047;">PORSI BAHAN SURFAKTAN</div>
+        <div style="font-size:20px;font-weight:900;color:#fef08a;margin-top:2px;">${escapeHtml(surf.formulaPercent)}%</div>
+        <div style="font-size:11px;color:#fecaca;">Total komposisi sebelum air/bahan aktif</div>
       </div>
     </div>
 
-    <div class="overflow-x-auto">
-      <table class="w-full text-xs border-collapse">
+    <div style="overflow-x:auto;">
+      <table>
         <thead>
-          <tr class="bg-[#042f2e] text-yellow-300 border-b border-yellow-400/40">
-            <th class="p-2 text-left">No</th>
-            <th class="p-2 text-left">Bahan</th>
-            <th class="p-2 text-left">Fungsi</th>
-            <th class="p-2 text-right">%</th>
-            <th class="p-2 text-right">Takaran</th>
+          <tr>
+            <th>No</th>
+            <th>Bahan</th>
+            <th>Fungsi</th>
+            <th style="text-align:right;">%</th>
+            <th style="text-align:right;">Takaran</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
 
-    <div class="space-y-1">
-      <div class="font-bold text-xs text-yellow-300">LANGKAH PENCAMPURAN:</div>
-      <ol class="list-decimal pl-5 text-xs space-y-1">${steps}</ol>
+    <div style="margin-top:12px;">
+      <div style="font-weight:700;font-size:12px;color:#fde047;">LANGKAH PENCAMPURAN:</div>
+      <ol style="padding-left:20px;font-size:12px;margin:6px 0;">${steps}</ol>
     </div>
 
-    <div class="p-2.5 rounded-xl bg-red-950/80 border border-red-500/55 space-y-1">
-      <div class="font-bold text-xs text-yellow-300">CATATAN KEAMANAN:</div>
-      <ul class="list-disc pl-5 text-xs text-red-100 space-y-0.5">${notes}</ul>
+    <div style="padding:10px 12px;border-radius:10px;background:rgba(69,10,10,0.85);border:1px solid rgba(239,68,68,0.6);">
+      <div style="font-weight:700;font-size:12px;color:#fde047;">CATATAN KEAMANAN:</div>
+      <ul style="padding-left:20px;font-size:12px;color:#fecaca;margin:6px 0;">${notes}</ul>
     </div>
   `;
 }
@@ -279,18 +236,18 @@ async function loadHistory() {
     cachedItems = json.items || [];
     const tbody = el('historyBody');
     if (!cachedItems.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center opacity-60">Belum ada formula tersimpan.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;opacity:0.65;">Belum ada formula tersimpan.</td></tr>';
     } else {
       tbody.innerHTML = cachedItems.map((it) => `
-        <tr class="hover:bg-teal-900/45">
-          <td class="p-2.5 font-mono text-[11px] text-yellow-200">${escapeHtml(it.id)}</td>
-          <td class="p-2.5 font-bold text-white">${escapeHtml(it.jenis)}</td>
-          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-teal-800 border border-yellow-400/50 text-yellow-200 text-[10px] font-bold">${escapeHtml(it.kualitas)}</span></td>
-          <td class="p-2.5">${escapeHtml(it.batch)}</td>
-          <td class="p-2.5 flex flex-wrap gap-1.5">
-            <button onclick="viewItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-teal-600 text-yellow-200 font-bold">Lihat</button>
-            <button onclick="editItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-yellow-400 text-[#042f2e] font-bold">Edit</button>
-            <button onclick="deleteItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-red-600 text-white font-bold">Hapus</button>
+        <tr>
+          <td style="font-family:monospace;font-size:11px;color:#fef08a;">${escapeHtml(it.id)}</td>
+          <td style="font-weight:700;">${escapeHtml(it.jenis)}</td>
+          <td>${escapeHtml(it.kualitas)}</td>
+          <td>${escapeHtml(it.batch)}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button onclick="viewItem('${escapeHtml(it.id)}')" class="btn-teal">Lihat</button>
+            <button onclick="editItem('${escapeHtml(it.id)}')" class="btn-gold">Edit</button>
+            <button onclick="deleteItem('${escapeHtml(it.id)}')" class="btn-red">Hapus</button>
           </td>
         </tr>
       `).join('');
@@ -358,7 +315,7 @@ el('btnDownloadWord').addEventListener('click', () => {
   const html = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:w="urn:schemas-microsoft-com:office:word"
-          xmlns="[http://www.w3.org/TR/REC-html40](http://www.w3.org/TR/REC-html40)">
+          xmlns="http://www.w3.org/TR/REC-html40">
     <head><meta charset="utf-8"><title>${escapeHtml(f.nama_formula || 'Formula')}</title></head>
     <body style="font-family:Arial,sans-serif;font-size:12pt;color:#000;">
       <h2 style="text-align:center;margin-bottom:4px;">${escapeHtml(f.nama_formula || f.jenis)}</h2>
@@ -380,13 +337,14 @@ el('btnDownloadWord').addEventListener('click', () => {
         <tbody>${rows}</tbody>
       </table>
       <h3>Langkah Pencampuran</h3>
-      <ol>${(f.langkah_pencampuran || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
-      <h3>Catatan Keamanan</h3>
-      <ul>${(f.catatan_keamanan || []).map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
+      <ol>${(f.langkah_pencampuran || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol> <h3>Catatan Keamanan</h3> <ul>${(f.catatan_keamanan \vert{}\vert{} []).map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
       <hr style="margin-top:18px;border:none;border-top:1px solid #000;" />
       <p style="margin-top:10px;">
+        <b>Dukungan Sukarela:</b> Mari berdonasi seikhlasnya agar aplikasi ini tetap bisa dipergunakan dan dikembangkan. Donasi DANA: <b>${DANA_DONATION_NUMBER}</b>.
+      </p>
+      <p>
         <b>Pengumuman:</b> Bila berminat ingin <b>115 Formula Kimia</b>, klik link berikut ini:
-        <a href="[https://lynk.id/alvaya](https://lynk.id/alvaya)" style="color:#0000ee;text-decoration:underline;">[https://lynk.id/alvaya](https://lynk.id/alvaya)</a>
+        <a href="https://lynk.id/alvaya" style="color:#0000ee;text-decoration:underline;">https://lynk.id/alvaya</a>
       </p>
     </body>
     </html>
