@@ -1,7 +1,7 @@
 /**
  * =====================================================================
  * FRONTEND: FORMU-BOT AI (GitHub Pages + Google Apps Script CRUD)
- * File: app.js (v1.0.1)
+ * File: app.js (v1.0.3)
  * =====================================================================
  */
 
@@ -21,9 +21,9 @@ function setStatus(msg, type) {
   const b = el('statusBadge');
   b.textContent = msg;
   b.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border ';
-  if (type === 'loading') b.className += 'bg-amber-950 border-yellow-400 text-yellow-200';
+  if (type === 'loading') b.className += 'bg-yellow-950/90 border-yellow-400 text-yellow-200';
   else if (type === 'error') b.className += 'bg-red-950 border-red-500 text-red-200';
-  else b.className += 'bg-green-950 border-green-400/70 text-green-200';
+  else b.className += 'bg-teal-950 border-yellow-400/70 text-yellow-200';
 }
 
 function showError(msg) {
@@ -39,6 +39,45 @@ function showError(msg) {
 
 function escapeHtml(s) {
   return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function cleanPercentText(v) {
+  const num = parseFloat(String(v || '').replace(/[^0-9.,-]/g, '').replace(',', '.'));
+  if (!Number.isNaN(num)) return num.toString();
+  return String(v || '').replace(/%+/g, '').trim() || '0';
+}
+
+function isSurfactantIngredient(name, func) {
+  const hay = (String(name || '') + ' ' + String(func || '')).toLowerCase();
+  return /(texapon|sles|sls|labs|labsa|capb|cocamidopropyl|mes|atinsoft|aos|surfaktan|surfactant|detergen|foam)/.test(hay);
+}
+
+function getSurfactantSummary(f) {
+  const list = Array.isArray(f.komposisi) ? f.komposisi : [];
+  let sumFormulaPercent = 0;
+  let sumActivePercent = 0;
+  const detected = [];
+
+  for (const k of list) {
+    const rawPct = parseFloat(String(k.persen || '').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0;
+    if (isSurfactantIngredient(k.bahan, k.fungsi)) {
+      detected.push(k.bahan);
+      sumFormulaPercent += rawPct;
+      const activeFactor = k.aktif_persen !== undefined && k.aktif_persen !== ''
+        ? (parseFloat(String(k.aktif_persen).replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0) / 100
+        : (/texapon|sles/i.test(String(k.bahan || '')) ? 0.27 : /labs|labsa/i.test(String(k.bahan || '')) ? 0.9 : /capb/i.test(String(k.bahan || '')) ? 0.35 : 0.3);
+      sumActivePercent += rawPct * activeFactor;
+    }
+  }
+
+  const aiActive = parseFloat(String(f.total_surfaktan_aktif_persen || '').replace(/[^0-9.,-]/g, '').replace(',', '.'));
+  const finalActive = !Number.isNaN(aiActive) && aiActive > 0 ? aiActive : sumActivePercent;
+
+  return {
+    activePercent: finalActive.toFixed(2),
+    formulaPercent: sumFormulaPercent.toFixed(2),
+    names: detected.length ? detected.join(', ') : '-'
+  };
 }
 
 async function postGas(payload) {
@@ -68,9 +107,9 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
       el('tab-' + t).classList.toggle('hidden', t !== tab);
     });
     document.querySelectorAll('.nav-btn').forEach((b) => {
-      b.className = 'nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-amber-100 hover:bg-amber-900/60 border border-transparent';
+      b.className = 'nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-teal-100 hover:bg-teal-900/70 border border-transparent';
     });
-    btn.className = 'nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-bold bg-green-700/80 text-yellow-300 border border-yellow-400/60';
+    btn.className = 'nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-bold bg-teal-700/85 text-yellow-300 border border-yellow-400/70';
     if (tab === 'list') loadHistory();
     if (tab === 'settings') el('gasUrlInput').value = getGasUrl();
   });
@@ -135,13 +174,14 @@ el('btnGenerate').addEventListener('click', async () => {
 });
 
 function renderFormula(f) {
+  const surf = getSurfactantSummary(f);
   const rows = (f.komposisi || []).map((k, idx) => `
     <tr class="border-b border-yellow-400/15">
       <td class="p-2">${idx + 1}</td>
       <td class="p-2 font-semibold text-yellow-200">${escapeHtml(k.bahan)}</td>
-      <td class="p-2 text-amber-100/80">${escapeHtml(k.fungsi)}</td>
-      <td class="p-2 text-right">${escapeHtml(k.persen)}%</td>
-      <td class="p-2 text-right font-bold text-green-300">${escapeHtml(k.takaran)}</td>
+      <td class="p-2 text-teal-100/90">${escapeHtml(k.fungsi)}</td>
+      <td class="p-2 text-right">${escapeHtml(cleanPercentText(k.persen))}%</td>
+      <td class="p-2 text-right font-bold text-yellow-300">${escapeHtml(k.takaran)}</td>
     </tr>
   `).join('');
 
@@ -149,18 +189,31 @@ function renderFormula(f) {
   const notes = (f.catatan_keamanan || []).map((n) => `<li>${escapeHtml(n)}</li>`).join('');
 
   el('resultArea').innerHTML = `
-    <div class="p-3 rounded-xl bg-[#271005]/90 border border-green-500/40 space-y-1">
+    <div class="p-3 rounded-xl bg-[#042f2e]/95 border border-yellow-400/45 space-y-1">
       <div class="text-base font-extrabold text-yellow-300">${escapeHtml(f.nama_formula || f.jenis)}</div>
-      <div class="text-xs text-amber-200">
+      <div class="text-xs text-teal-100">
         Tier: <b>${escapeHtml(f.kualitas)}</b> • Batch: <b>${escapeHtml(f.total_batch)}</b> • Estimasi pH: <b>${escapeHtml(f.estimasi_ph)}</b>
       </div>
-      <div class="text-xs opacity-85">${escapeHtml(f.karakteristik || '')}</div>
+      <div class="text-xs opacity-90">${escapeHtml(f.karakteristik || '')}</div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div class="p-3 rounded-xl bg-teal-950/90 border border-yellow-400/50">
+        <div class="text-[11px] uppercase tracking-wide text-yellow-300 font-bold">Surfaktan Aktif (Estimasi)</div>
+        <div class="text-xl font-black text-white mt-0.5">${escapeHtml(surf.activePercent)}%</div>
+        <div class="text-[11px] text-teal-200/80">Bahan: ${escapeHtml(surf.names)}</div>
+      </div>
+      <div class="p-3 rounded-xl bg-red-950/75 border border-red-400/55">
+        <div class="text-[11px] uppercase tracking-wide text-yellow-300 font-bold">Porsi Bahan Surfaktan</div>
+        <div class="text-xl font-black text-yellow-200 mt-0.5">${escapeHtml(surf.formulaPercent)}%</div>
+        <div class="text-[11px] text-red-100/85">Total komposisi sebelum air/bahan aktif</div>
+      </div>
     </div>
 
     <div class="overflow-x-auto">
       <table class="w-full text-xs border-collapse">
         <thead>
-          <tr class="bg-green-900/70 text-yellow-300">
+          <tr class="bg-[#042f2e] text-yellow-300 border-b border-yellow-400/40">
             <th class="p-2 text-left">No</th>
             <th class="p-2 text-left">Bahan</th>
             <th class="p-2 text-left">Fungsi</th>
@@ -177,8 +230,8 @@ function renderFormula(f) {
       <ol class="list-decimal pl-5 text-xs space-y-1">${steps}</ol>
     </div>
 
-    <div class="p-2.5 rounded-xl bg-red-950/60 border border-red-500/40 space-y-1">
-      <div class="font-bold text-xs text-red-300">CATATAN KEAMANAN:</div>
+    <div class="p-2.5 rounded-xl bg-red-950/80 border border-red-500/55 space-y-1">
+      <div class="font-bold text-xs text-yellow-300">CATATAN KEAMANAN:</div>
       <ul class="list-disc pl-5 text-xs text-red-100 space-y-0.5">${notes}</ul>
     </div>
   `;
@@ -197,14 +250,14 @@ async function loadHistory() {
       tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center opacity-60">Belum ada formula tersimpan.</td></tr>';
     } else {
       tbody.innerHTML = cachedItems.map((it) => `
-        <tr class="hover:bg-amber-900/30">
-          <td class="p-2.5 font-mono text-[11px] text-amber-200">${escapeHtml(it.id)}</td>
-          <td class="p-2.5 font-bold text-yellow-200">${escapeHtml(it.jenis)}</td>
-          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-green-900 text-green-200 text-[10px] font-bold">${escapeHtml(it.kualitas)}</span></td>
+        <tr class="hover:bg-teal-900/45">
+          <td class="p-2.5 font-mono text-[11px] text-yellow-200">${escapeHtml(it.id)}</td>
+          <td class="p-2.5 font-bold text-white">${escapeHtml(it.jenis)}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-teal-800 border border-yellow-400/50 text-yellow-200 text-[10px] font-bold">${escapeHtml(it.kualitas)}</span></td>
           <td class="p-2.5">${escapeHtml(it.batch)}</td>
           <td class="p-2.5 flex flex-wrap gap-1.5">
-            <button onclick="viewItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-green-700 text-white font-bold">Lihat</button>
-            <button onclick="editItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-yellow-400 text-black font-bold">Edit</button>
+            <button onclick="viewItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-teal-600 text-yellow-200 font-bold">Lihat</button>
+            <button onclick="editItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-yellow-400 text-[#042f2e] font-bold">Edit</button>
             <button onclick="deleteItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-red-600 text-white font-bold">Hapus</button>
           </td>
         </tr>
@@ -260,12 +313,13 @@ window.deleteItem = async function(id) {
 el('btnDownloadWord').addEventListener('click', () => {
   if (!currentFormula) return;
   const f = currentFormula;
+  const surf = getSurfactantSummary(f);
   const rows = (f.komposisi || []).map((k, i) => `
     <tr>
       <td style="border:1px solid #000;padding:6px;text-align:center;">${i + 1}</td>
       <td style="border:1px solid #000;padding:6px;">${escapeHtml(k.bahan)}</td>
       <td style="border:1px solid #000;padding:6px;">${escapeHtml(k.fungsi)}</td>
-      <td style="border:1px solid #000;padding:6px;text-align:right;">${escapeHtml(k.persen)}%</td>
+      <td style="border:1px solid #000;padding:6px;text-align:right;">${escapeHtml(cleanPercentText(k.persen))}%</td>
       <td style="border:1px solid #000;padding:6px;text-align:right;"><b>${escapeHtml(k.takaran)}</b></td>
     </tr>
   `).join('');
@@ -280,6 +334,7 @@ el('btnDownloadWord').addEventListener('click', () => {
       <p style="text-align:center;margin-top:0;">
         Jenis: ${escapeHtml(f.jenis)} | Kualitas: ${escapeHtml(f.kualitas)} | Batch: ${escapeHtml(f.total_batch)} | pH: ${escapeHtml(f.estimasi_ph)}
       </p>
+      <p><b>Surfaktan Aktif (Estimasi):</b> ${escapeHtml(surf.activePercent)}% (Bahan: ${escapeHtml(surf.names)})</p>
       <p><b>Karakteristik:</b> ${escapeHtml(f.karakteristik || '-')}</p>
       <table style="width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;">
         <thead>
