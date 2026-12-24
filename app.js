@@ -6,7 +6,7 @@
  */
 
 const STORAGE_KEY = 'formubot_gas_url';
-const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyXYEuACvuYVR-s3dFJq2oOHVU8vIKRET-JMuR1Rfx3cjmWdhy2Yu2H_1daVUdVfQ0Fkg/exec';
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwo0CGsTAgTsG7E5yVlhdV7PYJcyAHZWhbSipkbXO4aShfsKV2Tm7pvc3N1O6vUrFGbSw/exec';
 const DANA_DONATION_NUMBER = '6281394119545';
 
 let currentFormula = null;
