@@ -132,7 +132,12 @@ el('btnTestUrl').addEventListener('click', async () => {
   }
 });
 
-el('btnGenerate').addEventListener('click', async () => {
+let isGenerating = false;
+
+el('btnGenerate').addEventListener('click', async (ev) => {
+  ev.preventDefault();
+  if (isGenerating) return;
+
   const jenis = el('jenisInput').value.trim();
   const bahan = el('bahanInput').value.trim();
   const batch = el('batchInput').value;
@@ -142,24 +147,58 @@ el('btnGenerate').addEventListener('click', async () => {
   showError('');
   if (!jenis || !bahan) return showError('Lengkapi Jenis Formula dan daftar Bahan terlebih dahulu.');
 
-  el('btnGenerate').disabled = true;
-  el('btnGenerate').textContent = '⏳ Memproses AI...';
+  isGenerating = true;
+  const btn = el('btnGenerate');
+  btn.disabled = true;
+  btn.style.pointerEvents = 'none';
   setStatus('Menghitung takaran AI...', 'loading');
 
+  const startTime = Date.now();
+  const timer = setInterval(() => {
+    const detik = Math.floor((Date.now() - startTime) / 1000);
+    btn.textContent = `⏳ Memproses AI (${detik}d)...`;
+  }, 500);
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 45000);
+
   try {
-    const json = await postGas({ action: 'generate_formula', jenis, bahan, kualitas, batch, satuan });
+    const url = getGasUrl();
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'generate_formula', jenis, bahan, kualitas, batch, satuan }),
+      redirect: 'follow',
+      signal: controller.signal
+    });
+
+    const text = await res.text();
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch (_) {
+      throw new Error('Respons GAS bukan JSON valid. Pastikan akses deployment = Anyone.');
+    }
+
     if (!json.ok) throw new Error(json.error || 'Gagal memproses formula.');
 
     currentFormula = json.data;
-    renderFormula(currentFormula);
+    requestAnimationFrame(() => renderFormula(currentFormula));
     el('btnDownloadWord').disabled = false;
     setStatus('Berhasil (' + (json.tier || kualitas) + ')', 'ok');
   } catch (err) {
+    const msg = err.name === 'AbortError'
+      ? 'Request ke AI terlalu lama (timeout 45 detik). Coba kurangi jumlah bahan atau ulangi.'
+      : err.message;
     setStatus('Terjadi error', 'error');
-    showError(err.message);
+    showError(msg);
   } finally {
-    el('btnGenerate').disabled = false;
-    el('btnGenerate').textContent = '🚀 SUBMIT KE AI FORMULA';
+    clearTimeout(timeoutId);
+    clearInterval(timer);
+    isGenerating = false;
+    btn.disabled = false;
+    btn.style.pointerEvents = '';
+    btn.textContent = '🚀 SUBMIT KE AI FORMULA';
   }
 });
 
